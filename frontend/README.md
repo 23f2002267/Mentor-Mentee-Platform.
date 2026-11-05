@@ -1,42 +1,50 @@
-# .
+# Student Mentoring & Career Support: Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue 3, Vue Router, Pinia and Bootstrap 5 (CSS only). Everything runs on in-memory dummy data, with no backend or storage.
 
-## Recommended IDE Setup
+## Run it
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+Requires Node 22 or newer.
 
 ```sh
+cd frontend
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+Open the URL Vite prints. To make a production build, run `npm run build`.
 
-```sh
-npm run build
+## Demo logins
+
+The login page lists one-click demo accounts for every role and state. Any password or 6-digit OTP works.
+
+| Role | Email | Shows |
+| --- | --- | --- |
+| Mentee | `21f1000123@ds.study.iitm.ac.in` | Matched with a mentor |
+| Mentee | `22f1000311@ds.study.iitm.ac.in` | No mentor, 2 open requests |
+| Mentee | `24f1000111@ds.study.iitm.ac.in` | Account under review |
+| Mentee | `24f1000555@ds.study.iitm.ac.in` | Registration rejected |
+| Mentor | `rahul.v@alumni.iitm.ac.in` | Active mentee, extra-capacity prompt |
+| Mentor | `meera.j@alumni.iitm.ac.in` | No mentee, 1 incoming request |
+| Mentor | `anil.r@alumni.iitm.ac.in` | Mentee has asked to end |
+| Admin | `admin@study.iitm.ac.in` | Admin console |
+
+This is UI only: there is no backend and nothing is saved. Changes stay in memory, so actions carry across roles while you click around (approve a registration as admin, then log in as that student). Refreshing the page logs you out and restores the original dummy data.
+
+## Project layout
+
 ```
+src/
+  constants/enums.js   Enums from the ER and class diagrams
+  data/seed.js         Dummy data, shaped like the ER tables
+  stores/platform.js   Dummy data state and UI actions
+  router/index.js      Routes and role/status guards
+  layouts/             Public and dashboard page frames
+  components/          Shared pieces, plus admin/, mentee/ and mentor/ modals
+  views/               Pages: public/, mentee/, mentor/, admin/, shared/
+  assets/theme.css     Bootstrap theme overrides
+```
+
+## Connecting the backend
+
+Views only talk to `stores/platform.js`. Replace each store action with an API call and load the data from the server, then delete `data/seed.js`. Field names already match the ER diagram.

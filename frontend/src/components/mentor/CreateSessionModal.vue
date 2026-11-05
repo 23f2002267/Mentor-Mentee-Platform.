@@ -1,0 +1,84 @@
+<script setup>
+import { computed, reactive, ref } from 'vue'
+import BaseModal from '@/components/BaseModal.vue'
+import { usePlatformStore } from '@/stores/platform'
+
+const emit = defineEmits(['close'])
+const store = usePlatformStore()
+
+const mentorships = computed(() => store.activeMentorshipsForMentor(store.currentUser.id))
+const form = reactive({
+  mentorship_id: mentorships.value.length === 1 ? mentorships.value[0].id : '',
+  topic: '',
+  date: '',
+  time: '',
+  meeting_link: '',
+  agenda: '',
+})
+const attempted = ref(false)
+
+const scheduledAt = computed(() => (form.date && form.time ? new Date(`${form.date}T${form.time}`) : null))
+const errors = computed(() => ({
+  mentorship_id: form.mentorship_id ? '' : 'Select a mentee.',
+  topic: form.topic.trim() ? '' : 'Add a topic.',
+  date: form.date ? '' : 'Pick a date.',
+  time: !form.time ? 'Pick a time.' : scheduledAt.value && scheduledAt.value <= new Date() ? 'Choose a time in the future.' : '',
+  meeting_link: /^https?:\/\/\S+\.\S+/.test(form.meeting_link.trim()) ? '' : 'Enter a full link starting with https://',
+}))
+const show = (field) => attempted.value && errors.value[field]
+
+function submit() {
+  attempted.value = true
+  if (Object.values(errors.value).some(Boolean)) return
+  store.createSession({
+    mentorship_id: form.mentorship_id,
+    topic: form.topic.trim(),
+    scheduled_at: scheduledAt.value.toISOString(),
+    meeting_link: form.meeting_link.trim(),
+    agenda: form.agenda.trim(),
+  })
+  emit('close')
+}
+</script>
+
+<template>
+  <BaseModal title="Create new session" @close="emit('close')">
+    <form novalidate @submit.prevent="submit">
+      <div class="mb-3">
+        <label class="form-label" for="s-mentee">Mentee</label>
+        <select id="s-mentee" v-model="form.mentorship_id" class="form-select" :class="{ 'is-invalid': show('mentorship_id') }">
+          <option value="" disabled>Select mentee</option>
+          <option v-for="m in mentorships" :key="m.id" :value="m.id">{{ store.userById(m.mentee_id).full_name }}</option>
+        </select>
+        <div class="invalid-feedback">{{ errors.mentorship_id }}</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="s-topic">Topic</label>
+        <input id="s-topic" v-model="form.topic" class="form-control" :class="{ 'is-invalid': show('topic') }" placeholder="e.g. Mock interview" />
+        <div class="invalid-feedback">{{ errors.topic }}</div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-6">
+          <label class="form-label" for="s-date">Date</label>
+          <input id="s-date" v-model="form.date" type="date" class="form-control" :class="{ 'is-invalid': show('date') }" />
+          <div class="invalid-feedback">{{ errors.date }}</div>
+        </div>
+        <div class="col-6">
+          <label class="form-label" for="s-time">Time</label>
+          <input id="s-time" v-model="form.time" type="time" class="form-control" :class="{ 'is-invalid': show('time') }" />
+          <div class="invalid-feedback">{{ errors.time }}</div>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="s-link">Meeting link</label>
+        <input id="s-link" v-model="form.meeting_link" type="url" class="form-control" :class="{ 'is-invalid': show('meeting_link') }" placeholder="https://meet..." />
+        <div class="invalid-feedback">{{ errors.meeting_link }}</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="s-agenda">Agenda (optional)</label>
+        <textarea id="s-agenda" v-model="form.agenda" rows="3" class="form-control" placeholder="What will you cover?"></textarea>
+      </div>
+      <button type="submit" class="btn btn-soft-info w-100">Create session</button>
+    </form>
+  </BaseModal>
+</template>

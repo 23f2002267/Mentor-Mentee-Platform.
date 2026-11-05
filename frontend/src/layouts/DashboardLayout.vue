@@ -1,0 +1,91 @@
+<script setup>
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AppBrand from '@/components/AppBrand.vue'
+import NotificationBell from '@/components/NotificationBell.vue'
+import StatusPill from '@/components/StatusPill.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
+import { usePlatformStore } from '@/stores/platform'
+
+const store = usePlatformStore()
+const route = useRoute()
+const router = useRouter()
+
+const user = computed(() => store.currentUser)
+const isVerified = computed(() => user.value?.status === 'VERIFIED')
+const isAdmin = computed(() => user.value?.role === 'ADMIN')
+
+const navItems = computed(() => {
+  if (!user.value) return []
+  if (user.value.role === 'ADMIN') {
+    const escalations = store.openEscalations('STALLED').length + store.openEscalations('CONFLICT').length
+    return [
+      { to: '/admin/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
+      { to: '/admin/mentors', label: 'Mentors', icon: 'bi-person-badge' },
+      { to: '/admin/mentees', label: 'Mentees', icon: 'bi-mortarboard' },
+      { to: '/admin/escalations', label: 'Escalation', icon: 'bi-exclamation-triangle', count: escalations },
+    ]
+  }
+  // Until an admin approves the account, only Dashboard and Profile are reachable.
+  if (!isVerified.value) {
+    const base = user.value.role === 'MENTOR' ? '/mentor' : '/mentee'
+    return [
+      { to: `${base}/dashboard`, label: 'Dashboard', icon: 'bi-speedometer2' },
+      { to: `${base}/profile`, label: 'Profile', icon: 'bi-person' },
+    ]
+  }
+  if (user.value.role === 'MENTOR') {
+    return [
+      { to: '/mentor/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
+      { to: '/mentor/sessions', label: 'Sessions', icon: 'bi-calendar-event' },
+      { to: '/mentor/profile', label: 'Profile', icon: 'bi-person' },
+    ]
+  }
+  return [
+    { to: '/mentee/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
+    { to: '/mentee/mentor', label: 'Mentor', icon: 'bi-people' },
+    { to: '/mentee/sessions', label: 'Sessions', icon: 'bi-calendar-event' },
+    { to: '/mentee/profile', label: 'Profile', icon: 'bi-person' },
+  ]
+})
+
+function logout() {
+  store.logout()
+  router.push('/')
+}
+</script>
+
+<template>
+  <div v-if="user">
+    <header class="app-header">
+      <AppBrand :title="isAdmin ? 'Program Administrator Console' : undefined" :to="store.homeRoute()" />
+      <div class="ms-auto d-flex align-items-center gap-3 small">
+        <StatusPill v-if="!isAdmin && isVerified" status="VERIFIED" />
+        <NotificationBell />
+        <RouterLink
+          v-if="!isAdmin"
+          :to="`/${user.role.toLowerCase()}/profile`"
+          class="d-flex align-items-center gap-2 text-reset text-decoration-none"
+        >
+          <UserAvatar :user="user" :size="30" />
+          <span class="d-none d-sm-inline">{{ user.full_name }}</span>
+        </RouterLink>
+        <span v-else>Admin</span>
+        <a href="#" class="link-primary" @click.prevent="logout">Logout</a>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <nav v-if="!route.meta.hideSidebar" class="app-sidebar" aria-label="Main">
+        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to">
+          <i class="bi" :class="item.icon" aria-hidden="true"></i>
+          {{ item.label }}
+          <span v-if="item.count" class="nav-count">{{ item.count }}</span>
+        </RouterLink>
+      </nav>
+      <main class="app-main">
+        <RouterView />
+      </main>
+    </div>
+  </div>
+</template>
