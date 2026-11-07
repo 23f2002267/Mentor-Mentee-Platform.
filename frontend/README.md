@@ -4,7 +4,7 @@ Vue 3, Vue Router, Pinia and Bootstrap 5 (CSS only). Everything runs on in-memor
 
 ## Run it
 
-Requires Node 22 or newer.
+Requires Node.js 20.19+ or 22.12+.
 
 ```sh
 cd frontend
