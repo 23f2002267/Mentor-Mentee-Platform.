@@ -7,7 +7,7 @@ defineProps({ page: { type: String, required: true } })
     <template v-if="page === 'help'">
       <h1 class="h3 mb-3">Help</h1>
       <h2 class="h6">I can't log in</h2>
-      <p class="text-secondary">Use the email you registered with, or log in with a one-time code from the login page.</p>
+      <p class="text-secondary">Use the email you registered with. If you've forgotten your password, contact the programme office to reset it.</p>
       <h2 class="h6">My account is still under review</h2>
       <p class="text-secondary">Admins usually review new accounts within 48 hours. You'll get an email with the decision.</p>
       <h2 class="h6">My application was rejected</h2>

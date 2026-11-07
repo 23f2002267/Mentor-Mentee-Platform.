@@ -275,6 +275,14 @@ button.chip:hover { border-color: var(--info-ink); }
   background-size: 22px 22px;
 }
 
+/* Dashboard banner and fact lists, shared by the mentor and mentee dashboards */
+.dash-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1.5rem; border-radius: 0.75rem; color: #f3dfe0; }
+.hero-chip { padding: 0.15rem 0.75rem; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; background: rgba(58, 10, 16, 0.75); color: #fff; font-size: 0.8rem; }
+.hero-card { flex: 0 0 14rem; padding: 0.85rem 1rem; border-radius: 0.6rem; background: #fff; color: #1d1d1f; }
+.fact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; font-size: 0.85rem; }
+.fact-grid dt { font-weight: 600; color: #555; font-size: 0.75rem; }
+.fact-grid dd { margin: 0; }
+
 /* Application chrome */
 .app-header {
   display: flex;
@@ -328,6 +336,10 @@ button.chip:hover { border-color: var(--info-ink); }
 .chart-wrap { position: relative; }
 .chart-tooltip { position: absolute; transform: translate(-50%, -100%); background: #1d1d1f; color: #fff; font-size: 0.78rem; padding: 0.4rem 0.6rem; border-radius: 0.4rem; pointer-events: none; white-space: nowrap; z-index: 2; }
 .legend-swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 0.2rem; margin-right: 0.35rem; vertical-align: -1px; }
+
+@media (max-width: 575.98px) {
+  .hero-card { flex: 1 1 100%; }
+}
 
 @media (max-width: 767.98px) {
   .app-header { padding: 0.6rem 0.9rem; flex-wrap: wrap; }

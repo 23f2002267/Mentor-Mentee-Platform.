@@ -16,7 +16,7 @@ Open the URL Vite prints. To make a production build, run `npm run build`.
 
 ## Demo logins
 
-The login page lists one-click demo accounts for every role and state. Any password or 6-digit OTP works.
+The login page lists one-click demo accounts for every role and state. Any password works, and any 6-digit OTP works during registration.
 
 | Role | Email | Shows |
 | --- | --- | --- |

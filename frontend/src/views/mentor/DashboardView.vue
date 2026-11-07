@@ -77,7 +77,7 @@ const schedulingFor = ref(null)
 
   <div v-else>
     <!-- Welcome -->
-    <section class="mentor-hero maroon-dots mb-3">
+    <section class="dash-hero maroon-dots mb-3">
       <div class="flex-grow-1" style="min-width: 0">
         <h1 class="h3 text-white mb-1">Welcome, {{ firstName(me.full_name) }}</h1>
         <p class="mb-3">{{ me.profile.current_role }} &middot; Batch of {{ me.profile.graduation_year }}</p>
@@ -85,7 +85,7 @@ const schedulingFor = ref(null)
           <span v-for="domain in me.profile.domains.slice(0, 4)" :key="domain" class="hero-chip">{{ domain }}</span>
         </div>
       </div>
-      <div class="capacity-card">
+      <div class="hero-card">
         <div class="small fw-semibold">Mentee capacity</div>
         <div class="fs-4 fw-bold lh-sm">{{ activeMentorships.length }} of {{ me.profile.capacity }}</div>
         <div
@@ -152,7 +152,7 @@ const schedulingFor = ref(null)
               <div class="d-flex flex-wrap gap-2 mb-3">
                 <span v-for="need in needsSummary(menteeOf(mentorship))" :key="need" class="chip">{{ need }}</span>
               </div>
-              <dl class="mentee-facts">
+              <dl class="fact-grid mentee-facts">
                 <div>
                   <dt>Email</dt>
                   <dd class="text-break"><a :href="`mailto:${menteeOf(mentorship).email}`">{{ menteeOf(mentorship).email }}</a></dd>
@@ -275,16 +275,10 @@ const schedulingFor = ref(null)
 </template>
 
 <style scoped>
-.mentor-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1.5rem; border-radius: 0.75rem; color: #f3dfe0; }
-.hero-chip { padding: 0.15rem 0.75rem; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; background: rgba(58, 10, 16, 0.75); color: #fff; font-size: 0.8rem; }
-.capacity-card { flex: 0 0 13.5rem; padding: 0.85rem 1rem; border-radius: 0.6rem; background: #fff; color: #1d1d1f; }
 .mentee-card { padding: 1.1rem; }
-.mentee-facts { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr) minmax(0, 1fr); gap: 0.75rem; margin: 0 0 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 0.85rem; }
-.mentee-facts dt { font-weight: 600; color: #555; font-size: 0.75rem; }
-.mentee-facts dd { margin: 0; }
+.mentee-facts { grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr) minmax(0, 1fr); margin: 0 0 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 
 @media (max-width: 575.98px) {
-  .capacity-card { flex: 1 1 100%; }
   .mentee-facts { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

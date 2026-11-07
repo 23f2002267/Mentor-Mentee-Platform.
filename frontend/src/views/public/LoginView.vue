@@ -1,8 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import OtpInput from '@/components/OtpInput.vue'
-import { useCountdown } from '@/composables/useCountdown'
 import { demoAccounts } from '@/data/seed'
 import { usePlatformStore } from '@/stores/platform'
 
@@ -20,33 +18,14 @@ const demoGroups = ['Mentee', 'Mentor', 'Admin'].map((name) => ({
   accounts: demoAccounts.filter((account) => account.group === name),
 }))
 
-const mode = ref('password')
 const email = ref(route.query.email ?? '')
 const password = ref('')
 const showPassword = ref(false)
 const remember = ref(false)
-const otp = ref('')
-const otpSent = ref(false)
 const attempted = ref(false)
 const error = ref('')
-const resend = useCountdown()
 
 const emailValid = computed(() => /^\S+@\S+\.\S+$/.test(email.value.trim()))
-
-function switchMode(next) {
-  mode.value = next
-  attempted.value = false
-  error.value = ''
-}
-
-function sendOtp() {
-  attempted.value = true
-  if (!emailValid.value) return
-  otpSent.value = true
-  attempted.value = false
-  resend.start()
-  store.toast('Demo mode: any 6 digits will work as the code.')
-}
 
 function finishLogin(address) {
   const result = store.login(address)
@@ -62,8 +41,7 @@ function submit() {
   attempted.value = true
   error.value = ''
   if (!emailValid.value) return
-  if (mode.value === 'password' && !password.value) return
-  if (mode.value === 'otp' && (!otpSent.value || otp.value.length !== 6)) return
+  if (!password.value) return
   finishLogin(email.value)
 }
 </script>
@@ -88,15 +66,6 @@ function submit() {
         <h1 class="login-title">Log in to your account</h1>
         <p class="text-secondary mb-4">One login for students, alumni mentors and admins. Your email decides which dashboard opens.</p>
 
-        <div class="mode-switch" role="group" aria-label="How do you want to log in?">
-          <button type="button" :class="{ active: mode === 'password' }" :aria-pressed="mode === 'password'" @click="switchMode('password')">
-            Password
-          </button>
-          <button type="button" :class="{ active: mode === 'otp' }" :aria-pressed="mode === 'otp'" @click="switchMode('otp')">
-            One-time code
-          </button>
-        </div>
-
         <form novalidate @submit.prevent="submit">
           <div class="mb-3">
             <label class="form-label" for="login-email">Email</label>
@@ -112,9 +81,6 @@ function submit() {
                 placeholder="e.g. 21f1000123@ds.study.iitm.ac.in"
                 aria-describedby="login-email-hint"
               />
-              <button v-if="mode === 'otp'" type="button" class="btn btn-outline-primary" :disabled="resend.running.value" @click="sendOtp">
-                Send OTP
-              </button>
               <div class="invalid-feedback">Enter a valid email address.</div>
             </div>
             <div id="login-email-hint" class="field-hint">
@@ -122,8 +88,7 @@ function submit() {
             </div>
           </div>
 
-          <template v-if="mode === 'password'">
-            <div class="mb-2">
+          <div class="mb-2">
               <label class="form-label" for="login-password">Password</label>
               <div class="input-group has-validation">
                 <span class="input-group-text bg-white"><i class="bi bi-lock" aria-hidden="true"></i></span>
@@ -146,26 +111,13 @@ function submit() {
                 <input id="remember" v-model="remember" class="form-check-input" type="checkbox" />
                 <label class="form-check-label" for="remember">Remember me</label>
               </div>
-              <a href="#" @click.prevent="switchMode('otp')">Forgot password?</a>
+              <RouterLink to="/help">Forgot password?</RouterLink>
             </div>
-          </template>
-
-          <div v-else class="mb-4">
-            <label class="form-label">Enter 6-digit code</label>
-            <OtpInput v-model="otp" :invalid="attempted && otpSent && otp.length !== 6" />
-            <p class="small text-secondary mt-2 mb-0">
-              <template v-if="!otpSent">Press "Send OTP" to get a code.</template>
-              <template v-else-if="resend.running.value">Code sent. Resend in {{ resend.label.value }}</template>
-              <template v-else>Didn't get it? <a href="#" @click.prevent="sendOtp">Resend code</a></template>
-            </p>
-            <div v-if="attempted && !otpSent" class="text-danger small mt-1">Send yourself a code first.</div>
-            <div v-else-if="attempted && otp.length !== 6" class="text-danger small mt-1">Enter all 6 digits.</div>
-          </div>
 
           <div v-if="error" class="notice notice-danger small mb-3" role="alert">{{ error }}</div>
 
           <button type="submit" class="btn btn-primary btn-lg w-100">
-            {{ mode === 'password' ? 'Log in' : 'Verify and log in' }}
+            Log in
           </button>
         </form>
 
@@ -184,7 +136,7 @@ function submit() {
             <span><i class="bi bi-person-gear" aria-hidden="true"></i> Try a demo account</span>
             <i class="bi bi-chevron-down demo-chevron" aria-hidden="true"></i>
           </summary>
-          <p class="small text-secondary mt-2 mb-2">This build uses dummy data. Pick an account to log in right away. Any password or 6-digit code also works.</p>
+          <p class="small text-secondary mt-2 mb-2">This build uses dummy data. Pick an account to log in right away. Any password also works.</p>
           <div v-for="group in demoGroups" :key="group.name" class="mt-2">
             <div class="demo-group">{{ group.name }}</div>
             <button
@@ -220,11 +172,6 @@ function submit() {
 .login-main { display: flex; justify-content: center; padding: 3rem 1.5rem; }
 .login-form-wrap { width: 100%; max-width: 440px; margin: auto 0; }
 .login-title { font-size: 1.7rem; font-weight: 700; margin-bottom: 0.4rem; }
-
-.mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1.4rem; background: #efefef; border-radius: 0.6rem; }
-.mode-switch button { padding: 0.45rem; border: 0; border-radius: 0.45rem; background: none; color: #444; font-size: 0.9rem; font-weight: 500; }
-.mode-switch button.active { background: #fff; color: var(--brand); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16); }
-.mode-switch button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 
 .demo-panel { margin-top: 1.75rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-muted); }
 .demo-panel summary { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; font-weight: 600; cursor: pointer; list-style: none; }
