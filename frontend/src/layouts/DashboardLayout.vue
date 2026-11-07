@@ -56,7 +56,8 @@ const navItems = computed(() => {
   ]
 })
 
-const sidebarCollapsed = ref(false)
+// Tablets start collapsed so the content keeps its width.
+const sidebarCollapsed = ref(window.innerWidth >= 768 && window.innerWidth < 992)
 
 function logout() {
   store.logout()

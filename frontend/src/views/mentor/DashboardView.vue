@@ -8,11 +8,15 @@ import UnderReviewPanel from '@/components/UnderReviewPanel.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import WeekChart from '@/components/WeekChart.vue'
 import CreateSessionModal from '@/components/mentor/CreateSessionModal.vue'
+import { useWindowHeight } from '@/composables/useWindowHeight'
 import { usePlatformStore } from '@/stores/platform'
 import { dateTime, firstName, shortDate, timeAgo } from '@/utils/format'
 import { levelLabel, needsSummary } from '@/utils/profile'
 
 const store = usePlatformStore()
+// Taller screens get a larger chart instead of empty space.
+const windowHeight = useWindowHeight()
+const chartHeight = computed(() => Math.min(260, Math.max(92, windowHeight.value - 688)))
 const router = useRouter()
 
 const me = computed(() => store.currentUser)
@@ -39,7 +43,7 @@ const stats = computed(() => [
   { label: 'Active mentees', value: activeMentorships.value.length, icon: 'bi-people' },
   { label: 'Open requests', value: requests.value.length, icon: 'bi-inbox', alert: hasCapacity.value && requests.value.length > 0 },
   { label: 'Upcoming sessions', value: upcoming.value.length, icon: 'bi-calendar-event', to: '/mentor/sessions' },
-  { label: 'Sessions to log', value: toLog.value.length, icon: 'bi-pencil-square', to: '/mentor/sessions', alert: toLog.value.length > 0 },
+  { label: 'Sessions to log', value: toLog.value.length, icon: 'bi-pencil-square', to: '/mentor/sessions?tab=previous', alert: toLog.value.length > 0 },
   { label: 'Unread messages', value: unreadMessages.value, icon: 'bi-chat-dots', to: '/mentor/chat', alert: unreadMessages.value > 0 },
 ])
 
@@ -227,7 +231,7 @@ const schedulingFor = ref(null)
             caption="Sessions per week"
             :labels="chart.labels"
             :series="[{ name: 'Sessions', color: '#A31D33', values: chart.counts }]"
-            :height="92"
+            :height="chartHeight"
           />
         </section>
       </div>

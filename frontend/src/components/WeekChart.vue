@@ -11,7 +11,7 @@ const props = defineProps({
 
 // Drawn at the container's real width, so text keeps the same size on any screen.
 const W = ref(640)
-const H = props.height
+const H = computed(() => props.height)
 const wrap = ref(null)
 let observer = null
 onMounted(() => {
@@ -23,7 +23,7 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect())
 const PAD = { top: 14, right: 8, bottom: 26, left: 28 }
 const plotW = computed(() => W.value - PAD.left - PAD.right)
-const plotH = H - PAD.top - PAD.bottom
+const plotH = computed(() => H.value - PAD.top - PAD.bottom)
 const BAR_GAP = 2
 
 const hovered = ref(null)
@@ -37,7 +37,7 @@ const ticks = computed(() => {
   return list
 })
 const top = computed(() => ticks.value.at(-1))
-const y = (value) => PAD.top + plotH - (value / top.value) * plotH
+const y = (value) => PAD.top + plotH.value - (value / top.value) * plotH.value
 const bandW = computed(() => plotW.value / props.labels.length)
 // On narrow screens label every other week, always keeping the latest.
 const showLabel = (week) => bandW.value >= 48 || (props.labels.length - 1 - week) % 2 === 0
@@ -47,7 +47,7 @@ function barPath(weekIndex, seriesIndex, value) {
   const barW = (groupW - BAR_GAP * (props.series.length - 1)) / props.series.length
   const x = PAD.left + bandW.value * weekIndex + (bandW.value - groupW) / 2 + seriesIndex * (barW + BAR_GAP)
   const yTop = y(value)
-  const base = PAD.top + plotH
+  const base = PAD.top + plotH.value
   const r = Math.min(4, barW / 2, base - yTop)
   return `M${x},${base}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + barW - r}Q${x + barW},${yTop} ${x + barW},${yTop + r}V${base}Z`
 }
@@ -56,7 +56,7 @@ const tooltipStyle = computed(() => {
   if (hovered.value === null) return {}
   const center = PAD.left + bandW.value * (hovered.value + 0.5)
   const highest = Math.max(...props.series.map((s) => s.values[hovered.value]))
-  return { left: `${(center / W.value) * 100}%`, top: `${(y(highest) / H) * 100}%` }
+  return { left: `${(center / W.value) * 100}%`, top: `${(y(highest) / H.value) * 100}%` }
 })
 </script>
 

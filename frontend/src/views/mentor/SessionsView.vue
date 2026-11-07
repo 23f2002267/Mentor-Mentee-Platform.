@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import SessionBanner from '@/components/SessionBanner.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import CreateSessionModal from '@/components/mentor/CreateSessionModal.vue'
@@ -8,6 +9,9 @@ import { usePlatformStore } from '@/stores/platform'
 import { dateTimeRange, shortDate } from '@/utils/format'
 
 const store = usePlatformStore()
+const route = useRoute()
+const router = useRouter()
+const tab = computed(() => (route.query.tab === 'previous' ? 'previous' : 'upcoming'))
 const me = computed(() => store.currentUser)
 const sessions = computed(() => store.sessionsForMentor(me.value.id))
 const upcoming = computed(() => store.upcomingOf(sessions.value))
@@ -40,12 +44,20 @@ const logFor = ref(null)
       </div>
     </div>
 
-    <div class="d-flex justify-content-between align-items-baseline mb-2">
-      <h2 class="section-title">Upcoming</h2>
-      <button v-if="canCreate" type="button" class="btn btn-link btn-sm p-0" style="color: var(--info-ink)" @click="showCreate = true">+ New Session</button>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="tab-toggle mb-0" role="tablist" aria-label="Sessions">
+        <button type="button" role="tab" class="btn" :class="tab === 'upcoming' ? 'btn-primary' : 'btn-neutral fw-normal'" :aria-selected="tab === 'upcoming'" @click="router.replace({ query: {} })">
+          Upcoming ({{ upcoming.length }})
+        </button>
+        <button type="button" role="tab" class="btn" :class="tab === 'previous' ? 'btn-primary' : 'btn-neutral fw-normal'" :aria-selected="tab === 'previous'" @click="router.replace({ query: { tab: 'previous' } })">
+          Previous ({{ history.length }})
+        </button>
+      </div>
+      <button v-if="canCreate" type="button" class="btn btn-soft-info btn-sm" @click="showCreate = true">+ New Session</button>
       <span v-else class="small text-secondary">Accept a mentee to schedule sessions</span>
     </div>
-    <div class="d-grid gap-2 mb-4">
+
+    <div v-if="tab === 'upcoming'" role="tabpanel" class="d-grid gap-2">
       <SessionBanner v-if="upcoming[0]" :session="upcoming[0]" :counterpart="store.sessionMentee(upcoming[0])">
         <a class="btn btn-sm btn-light" :href="upcoming[0].meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
         <button type="button" class="btn btn-sm btn-light" @click="logFor = upcoming[0]">Log meeting</button>
@@ -61,11 +73,10 @@ const logFor = ref(null)
           <button type="button" class="btn btn-sm btn-neutral" @click="logFor = session">Log meeting</button>
         </div>
       </div>
-      <p v-if="!upcoming.length" class="text-secondary mb-0">No upcoming sessions.</p>
+      <p v-if="!upcoming.length" class="panel text-secondary mb-0">No upcoming sessions.</p>
     </div>
 
-    <h2 class="section-title mb-2">Previous sessions and feedback</h2>
-    <div class="d-grid gap-2">
+    <div v-else role="tabpanel" class="d-grid gap-2">
       <div v-for="session in history" :key="session.id" class="list-row muted">
         <div>
           <strong>{{ session.topic }}</strong>
@@ -80,7 +91,7 @@ const logFor = ref(null)
           <button v-if="!session.mentor_log" type="button" class="btn btn-sm btn-soft-warning" @click="logFor = session">Give feedback</button>
         </div>
       </div>
-      <p v-if="!history.length" class="text-secondary mb-0">Completed sessions will show up here.</p>
+      <p v-if="!history.length" class="panel text-secondary mb-0">Completed sessions will show up here.</p>
     </div>
 
     <CreateSessionModal v-if="showCreate" @close="showCreate = false" />

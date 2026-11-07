@@ -302,6 +302,7 @@ button.chip:hover { border-color: var(--info-ink); }
 .app-sidebar a:hover { background: #ebebeb; }
 .app-sidebar a.router-link-active { background: var(--brand); color: #fff; font-weight: 600; }
 .app-main { flex: 1; min-width: 0; padding: 1.25rem 1.5rem 6rem; }
+.app-main > * { max-width: 1680px; margin-inline: auto; }
 .app-main:has(> .chat-shell) { padding-bottom: 1.25rem; }
 .nav-count { margin-left: auto; font-size: 0.72rem; font-weight: 700; background: var(--brand); color: #fff; border-radius: 999px; padding: 0 0.45rem; }
 .router-link-active .nav-count { background: #fff; color: var(--brand); }
@@ -332,6 +333,18 @@ button.chip:hover { border-color: var(--info-ink); }
   .app-sidebar { transition: none; }
 }
 
+/* Tables */
+.data-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 0.6rem; background: #fff; }
+.data-table { margin: 0; font-size: 0.9rem; --bs-table-hover-bg: var(--brand-tint); }
+.data-table th { padding-inline: 0.8rem; background: var(--surface-muted); color: #555; font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
+.data-table td { padding-inline: 0.8rem; }
+.data-table tbody tr { cursor: pointer; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+
+.chart-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.chart-row-main { flex: 2 1 320px; min-width: 0; }
+.chart-row-side { flex: 1 1 230px; min-width: 0; }
+
 .tab-toggle { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.1rem; }
 
 .bell-menu { position: absolute; right: 0; top: calc(100% + 0.5rem); width: 320px; max-width: 85vw; max-height: 360px; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 0.6rem; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); z-index: 1030; }
@@ -352,7 +365,7 @@ button.chip:hover { border-color: var(--info-ink); }
 .otp-row { display: flex; gap: 0.6rem; }
 .otp-row input { width: 3rem; height: 3.25rem; text-align: center; font-size: 1.2rem; font-weight: 600; padding: 0; }
 
-.toast-host { pointer-events: none; position: fixed; right: 1rem; top: 4.5rem; z-index: 2000; display: flex; flex-direction: column; gap: 0.5rem; max-width: 22rem; }
+.toast-host { pointer-events: none; position: fixed; right: 1rem; top: 4.5rem; z-index: 2000; display: flex; flex-direction: column; gap: 0.5rem; max-width: min(22rem, calc(100vw - 2rem)); }
 
 /* Chart */
 .chart-wrap { position: relative; }

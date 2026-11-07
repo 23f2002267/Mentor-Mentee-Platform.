@@ -1,13 +1,22 @@
 <script setup>
 import { computed, ref } from 'vue'
+import PieChart from '@/components/PieChart.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
 import WeekChart from '@/components/WeekChart.vue'
 import AdminUserModal from '@/components/admin/AdminUserModal.vue'
 import EscalationModal from '@/components/admin/EscalationModal.vue'
+import { useWindowHeight } from '@/composables/useWindowHeight'
 import { usePlatformStore } from '@/stores/platform'
-import { daysWaiting } from '@/utils/format'
+import { daysWaiting, timeAgo } from '@/utils/format'
 import { levelLabel } from '@/utils/profile'
 
 const store = usePlatformStore()
+
+// Taller screens get a larger chart and longer lists instead of empty space.
+const windowHeight = useWindowHeight()
+const chartHeight = computed(() => Math.min(280, Math.max(135, windowHeight.value - 645)))
+const listSize = computed(() => (windowHeight.value >= 1000 ? 4 : 2))
+const escalationListSize = computed(() => (windowHeight.value >= 1000 ? 5 : 3))
 
 const nonAdmins = computed(() => [...store.mentors, ...store.mentees])
 const pendingCount = computed(() => store.pendingMentors.length + store.pendingMentees.length)
@@ -45,6 +54,17 @@ const escalationTitle = (item) => {
 }
 const escalationDetail = (item) => (item.type === 'STALLED' ? `Wants: ${item.requested_topic}` : `Wants: ${item.wants}`)
 
+const menteeSlices = computed(() => {
+  const verified = store.mentees.filter((m) => m.status === 'VERIFIED')
+  const matched = verified.filter((m) => store.activeMentorshipForMentee(m.id)).length
+  return [
+    { label: 'Matched', value: matched, color: '#A31D33' },
+    { label: 'Looking for a mentor', value: verified.length - matched, color: '#2F6DB5' },
+    { label: 'Under review', value: store.pendingMentees.length, color: '#D08700' },
+    { label: 'Rejected or restricted', value: store.mentees.filter((m) => ['REJECTED', 'RESTRICTED'].includes(m.status)).length, color: '#16A37C' },
+  ]
+})
+
 const detailsFor = ref(null)
 const escalationFor = ref(null)
 </script>
@@ -79,9 +99,14 @@ const escalationFor = ref(null)
 
     <div class="dash-body">
       <div class="dash-col">
-        <section class="panel panel-white py-2 px-3">
-          <WeekChart caption="Signups and sessions per week" :labels="signups.labels" :series="series" :height="135" />
-        </section>
+        <div class="chart-row">
+          <section class="panel panel-white py-2 px-3 chart-row-main">
+            <WeekChart caption="Signups and sessions per week" :labels="signups.labels" :series="series" :height="chartHeight" />
+          </section>
+          <section class="panel panel-white py-2 px-3 chart-row-side">
+            <PieChart caption="Mentee status" :slices="menteeSlices" unit="mentees" />
+          </section>
+        </div>
 
         <section>
           <div class="d-flex justify-content-between align-items-baseline mb-2">
@@ -89,7 +114,7 @@ const escalationFor = ref(null)
             <RouterLink to="/admin/escalations" class="small">View all</RouterLink>
           </div>
           <div class="d-grid gap-2">
-            <div v-for="item in escalations.slice(0, 3)" :key="item.id" class="list-row compact">
+            <div v-for="item in escalations.slice(0, escalationListSize)" :key="item.id" class="list-row compact">
               <div style="min-width: 0">
                 <div class="d-flex flex-wrap align-items-center gap-2">
                   <strong>{{ escalationTitle(item) }}</strong>
@@ -112,16 +137,35 @@ const escalationFor = ref(null)
             <h2 class="section-title">New mentee verification ({{ store.pendingMentees.length }})</h2>
             <RouterLink to="/admin/mentees?tab=new" class="small">View all</RouterLink>
           </div>
-          <div class="d-grid gap-2">
-            <div v-for="user in store.pendingMentees.slice(0, 2)" :key="user.id" class="list-row compact">
-              <div style="min-width: 0">
-                <div class="fw-bold">{{ user.full_name }}</div>
-                <div class="small text-secondary">{{ levelLabel(user) }}</div>
-              </div>
-              <button type="button" class="btn btn-neutral btn-sm" @click="detailsFor = user.id">View details</button>
-            </div>
-            <p v-if="!store.pendingMentees.length" class="panel text-secondary small mb-0">No registrations are waiting.</p>
+          <div v-if="store.pendingMentees.length" class="data-table-wrap">
+            <table class="table table-sm table-hover align-middle data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col" class="d-none d-xxl-table-cell">Received</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="user in store.pendingMentees.slice(0, listSize)" :key="user.id" @click="detailsFor = user.id">
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <UserAvatar :user="user" :size="30" />
+                      <div style="min-width: 0">
+                        <div class="fw-semibold">{{ user.full_name }}</div>
+                        <div class="small text-secondary">{{ levelLabel(user) }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="d-none d-xxl-table-cell text-nowrap">{{ timeAgo(user.created_at) }}</td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-neutral btn-sm text-nowrap" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View details</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+          <p v-else class="panel text-secondary small mb-0">No registrations are waiting.</p>
         </section>
 
         <section>
@@ -129,16 +173,35 @@ const escalationFor = ref(null)
             <h2 class="section-title">New mentor verification ({{ store.pendingMentors.length }})</h2>
             <RouterLink to="/admin/mentors?tab=new" class="small">View all</RouterLink>
           </div>
-          <div class="d-grid gap-2">
-            <div v-for="user in store.pendingMentors.slice(0, 2)" :key="user.id" class="list-row compact">
-              <div style="min-width: 0">
-                <div class="fw-bold">{{ user.full_name }}</div>
-                <div class="small text-secondary">{{ user.profile.industry }} &middot; {{ user.profile.years_experience }} yrs</div>
-              </div>
-              <button type="button" class="btn btn-neutral btn-sm" @click="detailsFor = user.id">View details</button>
-            </div>
-            <p v-if="!store.pendingMentors.length" class="panel text-secondary small mb-0">No applications are waiting.</p>
+          <div v-if="store.pendingMentors.length" class="data-table-wrap">
+            <table class="table table-sm table-hover align-middle data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Applicant</th>
+                  <th scope="col" class="d-none d-xxl-table-cell">Received</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="user in store.pendingMentors.slice(0, listSize)" :key="user.id" @click="detailsFor = user.id">
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <UserAvatar :user="user" :size="30" />
+                      <div style="min-width: 0">
+                        <div class="fw-semibold">{{ user.full_name }}</div>
+                        <div class="small text-secondary">{{ user.profile.industry }} &middot; {{ user.profile.years_experience }} yrs</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="d-none d-xxl-table-cell text-nowrap">{{ timeAgo(user.created_at) }}</td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-neutral btn-sm text-nowrap" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View details</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+          <p v-else class="panel text-secondary small mb-0">No applications are waiting.</p>
         </section>
       </div>
     </div>
