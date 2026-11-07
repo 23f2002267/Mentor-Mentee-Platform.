@@ -29,7 +29,7 @@ The login page lists one-click demo accounts for every role and state. Any passw
 | Mentor | `anil.r@alumni.iitm.ac.in` | Mentee has asked to end |
 | Admin | `admin@study.iitm.ac.in` | Admin console |
 
-This is UI only: there is no backend and nothing is saved. Changes stay in memory, so actions carry across roles while you click around (approve a registration as admin, then log in as that student). Refreshing the page logs you out and restores the original dummy data.
+This is UI only: there is no backend and nothing is saved. Changes stay in memory, so actions carry across roles while you click around (approve a registration as admin, then log in as that student). Refreshing the page logs you out and restores the original dummy data. Chat works the same way: messages appear for the other person when you log in as them, with no live delivery.
 
 ## Project layout
 

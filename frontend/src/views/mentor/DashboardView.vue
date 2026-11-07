@@ -103,6 +103,10 @@ function submitEnd({ reason, feedback }) {
             <div class="small">Email: <a :href="`mailto:${menteeOf(mentorship).email}`">{{ menteeOf(mentorship).email }}</a></div>
             <div class="small mb-3">Sessions logged: {{ sessionsLogged(mentorship) }}</div>
 
+            <RouterLink class="btn btn-soft-info btn-sm mb-2" :to="{ path: '/mentor/chat', query: { with: mentorship.id } }">
+              <i class="bi bi-chat-dots" aria-hidden="true"></i> Message
+              <span v-if="store.unreadCount(mentorship.id, me.id)" class="badge rounded-pill text-bg-primary ms-1">{{ store.unreadCount(mentorship.id, me.id) }}</span>
+            </RouterLink>
             <RouterLink
               v-if="store.pendingEndRequest(mentorship.id)"
               :to="`/mentor/end-mentorship/${store.pendingEndRequest(mentorship.id).id}`"

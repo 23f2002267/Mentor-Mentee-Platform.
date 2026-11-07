@@ -74,7 +74,7 @@ const audiences = [
 ]
 
 const journey = [
-  { icon: 'bi-unlock', title: 'Connect your way', text: 'Once the match is confirmed, contact details unlock so you can talk on a channel you both agree on.' },
+  { icon: 'bi-unlock', title: 'Connect your way', text: 'Once the match is confirmed, chat opens here and contact details unlock, so you can talk however suits you both.' },
   { icon: 'bi-calendar-check', title: 'Keep sessions on track', text: 'Mentors schedule sessions and share meeting links. Upcoming sessions and past notes stay in one place.' },
   { icon: 'bi-pencil-square', title: 'Reflect in your own words', text: 'After a session, both of you share written feedback. Nobody gets a score.' },
   { icon: 'bi-flag', title: 'Close it properly', text: 'Finished, or not working out? Either of you can ask to end it, and the other person confirms.' },
@@ -136,7 +136,7 @@ const faqs = [
           </div>
 
           <div class="col-lg-5">
-            <div class="hero-art">
+            <div class="hero-art maroon-dots">
               <div class="match-card">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <span class="small fw-semibold text-secondary">Example match</span>
@@ -244,7 +244,7 @@ const faqs = [
     </section>
 
     <!-- During a mentorship -->
-    <section class="landing-section section-maroon">
+    <section class="landing-section section-maroon maroon-dots">
       <div class="container landing-container">
         <h2 class="section-heading text-white">What a mentorship looks like</h2>
         <p class="section-lead maroon-lead">Simple enough to stay out of your way, with support when you need it.</p>
@@ -301,13 +301,6 @@ const faqs = [
 .hero-title { font-size: clamp(2.1rem, 4.5vw, 3.2rem); font-weight: 700; line-height: 1.15; margin-bottom: 1.1rem; text-wrap: balance; }
 .hero-lead { font-size: 1.15rem; color: #444; margin-bottom: 1.75rem; }
 
-/* Same maroon dotted look as the course cards on the IITM portal */
-.hero-art,
-.section-maroon {
-  background-color: var(--maroon-deep);
-  background-image: radial-gradient(circle, rgba(226, 80, 80, 0.32) 2px, transparent 2.5px);
-  background-size: 22px 22px;
-}
 .hero-art { position: relative; overflow: hidden; border-radius: 1rem; padding: 3.25rem 1.5rem; }
 .hero-art::before { content: ''; position: absolute; left: -70px; bottom: -90px; width: 260px; height: 260px; border-radius: 50%; background: rgba(163, 29, 51, 0.75); }
 .match-card { position: relative; background: #fff; border-radius: 0.75rem; padding: 1.25rem; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }

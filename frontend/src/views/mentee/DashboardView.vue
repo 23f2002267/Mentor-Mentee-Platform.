@@ -83,6 +83,10 @@ function submitEnd({ reason, feedback }) {
             </div>
             <div class="d-flex flex-wrap gap-2">
               <RouterLink class="btn btn-soft-info" to="/mentee/sessions">Session log : {{ sessionCount }}</RouterLink>
+              <RouterLink class="btn btn-neutral" :to="{ path: '/mentee/chat', query: { with: mentorship.id } }">
+                <i class="bi bi-chat-dots" aria-hidden="true"></i> Message
+                <span v-if="store.unreadCount(mentorship.id, me.id)" class="badge rounded-pill text-bg-primary ms-1">{{ store.unreadCount(mentorship.id, me.id) }}</span>
+              </RouterLink>
               <button v-if="!endRequest" type="button" class="btn btn-primary" @click="showEnd = true">End Mentorship</button>
             </div>
           </div>

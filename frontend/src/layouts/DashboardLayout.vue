@@ -34,9 +34,15 @@ const navItems = computed(() => {
       { to: `${base}/profile`, label: 'Profile', icon: 'bi-person' },
     ]
   }
+  // Chat appears in the menu once there is someone to talk to.
+  const chat = (base) =>
+    store.conversationsFor(user.value.id).length
+      ? [{ to: `${base}/chat`, label: 'Chat', icon: 'bi-chat-dots', count: store.totalUnread(user.value.id) }]
+      : []
   if (user.value.role === 'MENTOR') {
     return [
       { to: '/mentor/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
+      ...chat('/mentor'),
       { to: '/mentor/sessions', label: 'Sessions', icon: 'bi-calendar-event' },
       { to: '/mentor/profile', label: 'Profile', icon: 'bi-person' },
     ]
@@ -44,6 +50,7 @@ const navItems = computed(() => {
   return [
     { to: '/mentee/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
     { to: '/mentee/mentor', label: 'Mentor', icon: 'bi-people' },
+    ...chat('/mentee'),
     { to: '/mentee/sessions', label: 'Sessions', icon: 'bi-calendar-event' },
     { to: '/mentee/profile', label: 'Profile', icon: 'bi-person' },
   ]

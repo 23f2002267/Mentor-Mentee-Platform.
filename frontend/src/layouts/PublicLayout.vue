@@ -20,7 +20,7 @@ const showFooter = computed(() => route.meta.footer)
           <RouterLink class="text-secondary text-decoration-none d-none d-md-inline" :to="{ hash: '#faq' }">FAQ</RouterLink>
           <RouterLink class="btn btn-outline-primary btn-sm" to="/login">Log in</RouterLink>
         </template>
-        <RouterLink v-else-if="route.name === 'login'" class="text-secondary" to="/register/mentee">New here? Register</RouterLink>
+        <RouterLink v-else-if="route.name === 'login'" class="text-secondary" to="/help">Help</RouterLink>
         <template v-else-if="store.currentUser">
           <RouterLink class="text-secondary" :to="store.homeRoute()">Back to dashboard</RouterLink>
         </template>

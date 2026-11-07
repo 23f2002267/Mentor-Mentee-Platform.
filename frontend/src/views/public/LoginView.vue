@@ -109,7 +109,7 @@ function submit() {
                 autocomplete="username"
                 class="form-control"
                 :class="{ 'is-invalid': attempted && !emailValid }"
-                placeholder="21f1000123@ds.study.iitm.ac.in"
+                placeholder="e.g. 21f1000123@ds.study.iitm.ac.in"
                 aria-describedby="login-email-hint"
               />
               <button v-if="mode === 'otp'" type="button" class="btn btn-outline-primary" :disabled="resend.running.value" @click="sendOtp">

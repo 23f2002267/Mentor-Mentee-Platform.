@@ -268,6 +268,13 @@ button.chip:hover { border-color: var(--info-ink); }
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
+/* Same maroon dotted look as the course cards on the IITM portal */
+.maroon-dots {
+  background-color: var(--maroon-deep);
+  background-image: radial-gradient(circle, rgba(226, 80, 80, 0.32) 2px, transparent 2.5px);
+  background-size: 22px 22px;
+}
+
 /* Application chrome */
 .app-header {
   display: flex;
