@@ -43,7 +43,7 @@ function respond(action) {
 </script>
 
 <template>
-  <div style="max-width: 900px">
+  <div class="fit-page from-tablet scroll-self" style="max-width: 900px">
     <RouterLink :to="home" class="small d-inline-block mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to dashboard</RouterLink>
 
     <div v-if="!request || !isParticipant" class="notice notice-warning">We couldn't find this request.</div>

@@ -47,60 +47,62 @@ function save() {
 </script>
 
 <template>
-  <form style="max-width: 860px" novalidate @submit.prevent="save">
-    <div class="row g-4 mb-3">
-      <div class="col-md-5">
-        <ProfilePhotoCard
-          v-model:photo="form.photo"
-          :name="form.full_name || me.full_name"
-          :subtitle="me.status === 'VERIFIED' ? 'Verified mentor' : 'Verification pending'"
-          :verified="me.status === 'VERIFIED'"
-        />
-      </div>
-      <div class="col-md-7">
-        <div class="mb-3">
-          <label class="form-label" for="m-name">Full name</label>
-          <input id="m-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': attempted && errors.full_name }" />
-          <div class="invalid-feedback">{{ errors.full_name }}</div>
+  <form class="fit-page from-tablet" style="max-width: 860px" novalidate @submit.prevent="save">
+    <div class="fit-fill">
+      <div class="row g-4 mb-3">
+        <div class="col-md-5">
+          <ProfilePhotoCard
+            v-model:photo="form.photo"
+            :name="form.full_name || me.full_name"
+            :subtitle="me.status === 'VERIFIED' ? 'Verified mentor' : 'Verification pending'"
+            :verified="me.status === 'VERIFIED'"
+          />
         </div>
-        <div class="mb-3">
-          <label class="form-label" for="m-industry">Industry</label>
-          <select id="m-industry" v-model="form.industry" class="form-select">
-            <option v-for="industry in Industries" :key="industry" :value="industry">{{ industry }}</option>
-          </select>
+        <div class="col-md-7">
+          <div class="mb-3">
+            <label class="form-label" for="m-name">Full name</label>
+            <input id="m-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': attempted && errors.full_name }" />
+            <div class="invalid-feedback">{{ errors.full_name }}</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="m-industry">Industry</label>
+            <select id="m-industry" v-model="form.industry" class="form-select">
+              <option v-for="industry in Industries" :key="industry" :value="industry">{{ industry }}</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="m-email">Email</label>
+            <input id="m-email" class="form-control" :value="me.email" readonly />
+          </div>
+          <div>
+            <label class="form-label" for="m-years">Experience (years)</label>
+            <input id="m-years" v-model="form.years_experience" type="number" min="0" class="form-control" :class="{ 'is-invalid': attempted && errors.years_experience }" />
+            <div class="invalid-feedback">{{ errors.years_experience }}</div>
+          </div>
         </div>
-        <div class="mb-3">
-          <label class="form-label" for="m-email">Email</label>
-          <input id="m-email" class="form-control" :value="me.email" readonly />
+      </div>
+      <div class="mb-3">
+        <div class="form-label">Can mentor on</div>
+        <TagEditor v-model="form.tags" />
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label" for="m-role">Current role</label>
+          <input id="m-role" v-model="form.current_role" class="form-control" />
         </div>
-        <div>
-          <label class="form-label" for="m-years">Experience (years)</label>
-          <input id="m-years" v-model="form.years_experience" type="number" min="0" class="form-control" :class="{ 'is-invalid': attempted && errors.years_experience }" />
-          <div class="invalid-feedback">{{ errors.years_experience }}</div>
+        <div class="col-md-6">
+          <label class="form-label" for="m-url">Profile Link</label>
+          <input id="m-url" v-model="form.profile_url" class="form-control" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="m-availability">Availability</label>
+          <input id="m-availability" v-model="form.availability" class="form-control" />
         </div>
       </div>
-    </div>
-    <div class="mb-3">
-      <div class="form-label">Can mentor on</div>
-      <TagEditor v-model="form.tags" />
-    </div>
-    <div class="row g-3 mb-3">
-      <div class="col-md-6">
-        <label class="form-label" for="m-role">Current role</label>
-        <input id="m-role" v-model="form.current_role" class="form-control" />
+      <div class="mb-4">
+        <label class="form-label" for="m-about">About me</label>
+        <textarea id="m-about" v-model="form.about" rows="3" class="form-control"></textarea>
       </div>
-      <div class="col-md-6">
-        <label class="form-label" for="m-url">Profile Link</label>
-        <input id="m-url" v-model="form.profile_url" class="form-control" />
-      </div>
-      <div class="col-md-6">
-        <label class="form-label" for="m-availability">Availability</label>
-        <input id="m-availability" v-model="form.availability" class="form-control" />
-      </div>
-    </div>
-    <div class="mb-4">
-      <label class="form-label" for="m-about">About me</label>
-      <textarea id="m-about" v-model="form.about" rows="3" class="form-control"></textarea>
     </div>
     <div class="d-flex justify-content-center gap-3">
       <button type="button" class="btn btn-neutral" @click="showPassword = true">Change password</button>

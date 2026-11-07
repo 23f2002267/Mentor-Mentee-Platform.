@@ -49,57 +49,59 @@ function save() {
 </script>
 
 <template>
-  <form style="max-width: 860px" novalidate @submit.prevent="save">
-    <div class="row g-4 mb-3">
-      <div class="col-md-5">
-        <ProfilePhotoCard
-          v-model:photo="form.photo"
-          :name="form.full_name || me.full_name"
-          :subtitle="me.status === 'VERIFIED' ? 'Verified student' : 'Verification pending'"
-          :verified="me.status === 'VERIFIED'"
-        />
-      </div>
-      <div class="col-md-7">
-        <div class="mb-3">
-          <label class="form-label" for="p-name">Full name</label>
-          <input id="p-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': attempted && errors.full_name }" />
-          <div class="invalid-feedback">{{ errors.full_name }}</div>
+  <form class="fit-page from-tablet" style="max-width: 860px" novalidate @submit.prevent="save">
+    <div class="fit-fill">
+      <div class="row g-4 mb-3">
+        <div class="col-md-5">
+          <ProfilePhotoCard
+            v-model:photo="form.photo"
+            :name="form.full_name || me.full_name"
+            :subtitle="me.status === 'VERIFIED' ? 'Verified student' : 'Verification pending'"
+            :verified="me.status === 'VERIFIED'"
+          />
         </div>
-        <div class="mb-3">
-          <label class="form-label" for="p-level">Current level</label>
-          <select id="p-level" v-model="form.academic_level" class="form-select">
-            <option v-for="(label, key) in AcademicLevel" :key="key" :value="key">{{ label }}</option>
-          </select>
-        </div>
-        <div class="mb-3">
-          <label class="form-label" for="p-email">Institute email (locked)</label>
-          <input id="p-email" class="form-control" :value="me.email" readonly />
-        </div>
-        <div class="row g-3">
-          <div class="col-sm-6">
-            <label class="form-label" for="p-primary">Primary Category</label>
-            <select id="p-primary" v-model="form.primary" class="form-select" @change="onPrimaryChange">
-              <option v-for="(label, key) in PrimaryCategory" :key="key" :value="key">{{ label }}</option>
+        <div class="col-md-7">
+          <div class="mb-3">
+            <label class="form-label" for="p-name">Full name</label>
+            <input id="p-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': attempted && errors.full_name }" />
+            <div class="invalid-feedback">{{ errors.full_name }}</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="p-level">Current level</label>
+            <select id="p-level" v-model="form.academic_level" class="form-select">
+              <option v-for="(label, key) in AcademicLevel" :key="key" :value="key">{{ label }}</option>
             </select>
           </div>
-          <div v-if="form.primary !== 'OTHER'" class="col-sm-6">
-            <label class="form-label" for="p-secondary">Secondary Category</label>
-            <select id="p-secondary" v-model="form.secondary" class="form-select" :class="{ 'is-invalid': attempted && errors.secondary }">
-              <option value="" disabled>Select</option>
-              <option v-for="option in secondaryOptions" :key="option" :value="option">{{ option }}</option>
-            </select>
-            <div class="invalid-feedback">{{ errors.secondary }}</div>
+          <div class="mb-3">
+            <label class="form-label" for="p-email">Institute email (locked)</label>
+            <input id="p-email" class="form-control" :value="me.email" readonly />
+          </div>
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="p-primary">Primary Category</label>
+              <select id="p-primary" v-model="form.primary" class="form-select" @change="onPrimaryChange">
+                <option v-for="(label, key) in PrimaryCategory" :key="key" :value="key">{{ label }}</option>
+              </select>
+            </div>
+            <div v-if="form.primary !== 'OTHER'" class="col-sm-6">
+              <label class="form-label" for="p-secondary">Secondary Category</label>
+              <select id="p-secondary" v-model="form.secondary" class="form-select" :class="{ 'is-invalid': attempted && errors.secondary }">
+                <option value="" disabled>Select</option>
+                <option v-for="option in secondaryOptions" :key="option" :value="option">{{ option }}</option>
+              </select>
+              <div class="invalid-feedback">{{ errors.secondary }}</div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <div class="mb-3">
-      <div class="form-label">Interests</div>
-      <TagEditor v-model="form.interests" />
-    </div>
-    <div class="mb-4">
-      <label class="form-label" for="p-about">About me</label>
-      <textarea id="p-about" v-model="form.about" rows="3" class="form-control"></textarea>
+      <div class="mb-3">
+        <div class="form-label">Interests</div>
+        <TagEditor v-model="form.interests" />
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="p-about">About me</label>
+        <textarea id="p-about" v-model="form.about" rows="3" class="form-control"></textarea>
+      </div>
     </div>
     <div class="d-flex justify-content-center gap-3">
       <button type="button" class="btn btn-neutral" @click="showPassword = true">Change password</button>

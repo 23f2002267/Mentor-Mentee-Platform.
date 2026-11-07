@@ -194,7 +194,6 @@ const escalationFor = ref(null)
 <style scoped>
 .admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .admin-chart { position: relative; min-width: 0; padding: 0.6rem 0.9rem; }
-.table-pill { padding: 0 0.45rem; font-size: 0.7rem; }
 
 /* Tablets: charts on top, then an even two-column grid. */
 @media (min-width: 768px) {
@@ -209,8 +208,10 @@ const escalationFor = ref(null)
   .admin-pie { grid-column: span 4; }
   .table-card { grid-column: span 4; }
 }
+@media (min-width: 768px) and (min-height: 620px) {
+  .admin-grid { grid-template-rows: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); }
+}
 @media (min-width: 992px) and (min-height: 620px) {
   .admin-grid { grid-template-rows: minmax(0, 11fr) minmax(0, 9fr); }
-  .admin-grid .table-card :deep(.data-table-wrap) { max-height: none; }
 }
 </style>

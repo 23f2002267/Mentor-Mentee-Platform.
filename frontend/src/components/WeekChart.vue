@@ -129,7 +129,7 @@ const tooltipStyle = computed(() => {
 .chart-fill .chart-wrap { flex: 1 1 0; min-height: 200px; }
 .chart-fill svg { position: absolute; inset: 0; height: 100%; }
 
-@media (min-width: 992px) and (min-height: 620px) {
-  .chart-fill .chart-wrap { min-height: 100px; }
+@media (min-width: 768px) and (min-height: 620px) {
+  .chart-fill .chart-wrap { min-height: 90px; }
 }
 </style>

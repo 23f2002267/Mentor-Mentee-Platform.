@@ -46,56 +46,55 @@ const activeMentorship = computed(() => store.activeMentorshipForMentee(me.value
 </script>
 
 <template>
-  <div>
-    <h1 class="page-title mb-1">Find a mentor</h1>
-    <p class="text-secondary">Pick what you want help with. We'll recommend mentors who match.</p>
+  <div class="fit-page from-tablet">
+    <div>
+      <h1 class="page-title mb-1">Find a mentor</h1>
+      <p class="text-secondary mb-0">Pick what you want help with. We'll recommend mentors who match.</p>
+    </div>
 
-    <div v-if="activeMentorship" class="notice notice-info mb-3">
+    <div v-if="activeMentorship" class="notice notice-info py-2">
       You're already matched with {{ store.userById(activeMentorship.mentor_id).full_name }}. You can browse, but you can't send new requests.
     </div>
 
-    <div v-if="myRequests.length" class="mb-3">
-      <h2 class="section-title mb-2">Your active requests ({{ myRequests.length }})</h2>
-      <div class="d-grid gap-2">
-        <div v-for="request in myRequests" :key="request.id" class="list-row muted">
-          <div>
-            <strong>{{ store.userById(request.mentor_id).full_name }}</strong>
-            <span class="dot-sep">Sent {{ timeAgo(request.requested_at) }}</span>
-            <div class="small text-secondary">"{{ request.message }}"</div>
+    <div class="finder">
+      <form class="panel p-3 finder-filters" @submit.prevent="showMatches">
+        <div v-for="group in filterGroups" :key="group.key" class="mb-3">
+          <div class="fw-bold mb-2">{{ group.label }}</div>
+          <div class="d-flex flex-wrap gap-2">
+            <button
+              v-for="tag in MentorTags[group.key]"
+              :key="tag"
+              type="button"
+              class="chip"
+              :class="{ active: selected.includes(tag) }"
+              :aria-pressed="selected.includes(tag)"
+              @click="toggle(tag)"
+            >
+              {{ tag }}
+            </button>
           </div>
-          <button type="button" class="btn btn-neutral btn-sm" @click="store.withdrawRequest(request.id)">Withdraw</button>
         </div>
-      </div>
-    </div>
+        <button type="submit" class="btn btn-soft-info w-100 mb-2">Show matches</button>
+        <a href="#" class="small link-primary" @click.prevent="clearFilters">Clear filters</a>
+      </form>
 
-    <div class="row g-4">
-      <div class="col-md-4">
-        <form class="panel p-3" @submit.prevent="showMatches">
-          <div v-for="group in filterGroups" :key="group.key" class="mb-3">
-            <div class="fw-bold mb-2">{{ group.label }}</div>
-            <div class="d-flex flex-wrap gap-2">
-              <button
-                v-for="tag in MentorTags[group.key]"
-                :key="tag"
-                type="button"
-                class="chip"
-                :class="{ active: selected.includes(tag) }"
-                :aria-pressed="selected.includes(tag)"
-                @click="toggle(tag)"
-              >
-                {{ tag }}
-              </button>
+      <div class="finder-results">
+        <input v-model="search" type="search" class="form-control flex-shrink-0" aria-label="Search mentors" placeholder="Search mentors by name, company or skill" />
+        <div class="finder-list stack">
+          <template v-if="myRequests.length">
+            <h2 class="section-title">Your active requests ({{ myRequests.length }})</h2>
+            <div v-for="request in myRequests" :key="request.id" class="list-row muted">
+              <div>
+                <strong>{{ store.userById(request.mentor_id).full_name }}</strong>
+                <span class="dot-sep">Sent {{ timeAgo(request.requested_at) }}</span>
+                <div class="small text-secondary">"{{ request.message }}"</div>
+              </div>
+              <button type="button" class="btn btn-neutral btn-sm" @click="store.withdrawRequest(request.id)">Withdraw</button>
             </div>
-          </div>
-          <button type="submit" class="btn btn-soft-info w-100 mb-2">Show matches</button>
-          <a href="#" class="small link-primary" @click.prevent="clearFilters">Clear filters</a>
-        </form>
-      </div>
-      <div class="col-md-8">
-        <input v-model="search" type="search" class="form-control mb-3" aria-label="Search mentors" placeholder="Search mentors by name, company or skill" />
-        <h2 class="section-title mb-2">Matches ({{ matches.length }})</h2>
-        <div class="d-grid gap-2">
-          <button v-for="{ mentor, percent } in matches" :key="mentor.id" type="button" class="tile" style="min-height: 0" @click="detailsFor = mentor">
+          </template>
+
+          <h2 class="section-title" :class="{ 'mt-2': myRequests.length }">Matches ({{ matches.length }})</h2>
+          <button v-for="{ mentor, percent } in matches" :key="mentor.id" type="button" class="tile" style="min-height: 0; height: auto" @click="detailsFor = mentor">
             <strong>{{ mentor.full_name }}</strong>
             <span class="dot-sep">{{ mentor.profile.current_role }}</span>
             <span class="dot-sep">{{ mentor.profile.years_experience }} yrs</span>
@@ -110,3 +109,15 @@ const activeMentorship = computed(() => store.activeMentorshipForMentee(me.value
     <MentorDetailsModal v-if="detailsFor" :mentor="detailsFor" @close="detailsFor = null" />
   </div>
 </template>
+
+<style scoped>
+.finder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.finder-results { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; min-height: 0; }
+
+/* Filters and results each scroll inside themselves, so the page stays still. */
+@media (min-width: 768px) {
+  .finder { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .finder-filters { align-self: start; max-height: 100%; overflow-y: auto; }
+  .finder-list { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-bottom: 4.5rem; }
+}
+</style>
