@@ -45,6 +45,19 @@ export function dateTimeRange(iso, minutes = 60) {
   return `${dateTime(iso)} to ${endTime}`
 }
 
+export function clockTime(iso) {
+  return new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase()
+}
+
+export function dayLabel(iso) {
+  const date = new Date(iso)
+  const today = new Date()
+  const yesterday = new Date(today.getTime() - DAY)
+  if (date.toDateString() === today.toDateString()) return 'Today'
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  return date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
 export function timeRemaining(iso) {
   const ms = new Date(iso) - Date.now()
   if (ms <= 0) return 'Window closed'

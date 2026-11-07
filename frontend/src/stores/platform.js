@@ -40,10 +40,6 @@ export const usePlatformStore = defineStore('platform', () => {
     })
   }
 
-  function resetDemo() {
-    Object.assign(db, createSeed())
-  }
-
   // ---------- Lookups ----------
   const currentUser = computed(() => userById(db.currentUserId))
   const userById = (id) => db.users.find((u) => u.id === id) ?? null
@@ -350,7 +346,7 @@ export const usePlatformStore = defineStore('platform', () => {
     startMentorship(escalation.mentee_id, mentorId, db.currentUserId)
     closeEscalation(escalation, 'RESOLVED')
     logAdminAction(escalation.mentee_id, 'ASSIGN_MENTOR')
-    notify(escalation.mentee_id, `An admin matched you with ${mentor.full_name}. Contact details are unlocked.`, '/mentee/dashboard')
+    notify(escalation.mentee_id, `An admin matched you with ${mentor.full_name}. Contact details and chat are unlocked.`, '/mentee/dashboard')
     notify(mentorId, `An admin assigned ${userById(escalation.mentee_id).full_name} to you.`, '/mentor/dashboard')
     toast(`${mentor.full_name} assigned.`)
   }
@@ -437,14 +433,16 @@ export const usePlatformStore = defineStore('platform', () => {
       return
     }
     startMentorship(mentorship.mentee_id, mentorship.mentor_id, null, mentorship)
-    notify(mentorship.mentee_id, `${mentor.full_name} accepted your request. Contact details are unlocked.`, '/mentee/dashboard')
+    notify(mentorship.mentee_id, `${mentor.full_name} accepted your request. Contact details and chat are unlocked.`, '/mentee/dashboard')
     toast(`You are now mentoring ${userById(mentorship.mentee_id).full_name}.`)
   }
 
   function declineRequest(mentorshipId) {
     const mentorship = mentorshipById(mentorshipId)
     mentorship.status = 'DECLINED'
-    notify(mentorship.mentee_id, `${userById(mentorship.mentor_id).full_name} declined your request. Try another mentor.`, '/mentee/mentor')
+    const mentorName = userById(mentorship.mentor_id).full_name
+    notify(mentorship.mentee_id, `${mentorName} declined your request. Try another mentor.`, '/mentee/mentor')
+    notifyAdmins(`${mentorName} rejected ${userById(mentorship.mentee_id).full_name}'s mentoring request.`, '/admin/mentees')
     toast('Request declined.', 'warning')
   }
 
@@ -484,6 +482,44 @@ export const usePlatformStore = defineStore('platform', () => {
     session.mentor_log = { meeting_number, category, notes, submitted_at: now() }
     notify(sessionMentee(session).id, `Your mentor logged "${session.topic}". Tell us how it went.`, '/mentee/sessions')
     toast('Meeting log submitted.')
+  }
+
+  // ---------- Chat ----------
+  const messagesFor = (mentorshipId) => db.messages.filter((m) => m.mentorship_id === mentorshipId)
+
+  const unreadCount = (mentorshipId, userId) =>
+    messagesFor(mentorshipId).filter((m) => m.sender_id !== userId && !m.read).length
+
+  // Chat opens once a pair is matched. After it ends, any earlier messages stay readable.
+  function conversationsFor(userId) {
+    const mine = db.mentorships.filter((m) => m.mentee_id === userId || m.mentor_id === userId)
+    return [
+      ...mine.filter((m) => m.status === 'ACTIVE'),
+      ...mine.filter((m) => m.status === 'ENDED' && messagesFor(m.id).length),
+    ]
+  }
+
+  const totalUnread = (userId) =>
+    conversationsFor(userId).reduce((total, m) => total + unreadCount(m.id, userId), 0)
+
+  function sendMessage(mentorshipId, senderId, text) {
+    if (mentorshipById(mentorshipId)?.status !== 'ACTIVE') return
+    db.messages.push({
+      id: uid('msg'),
+      mentorship_id: mentorshipId,
+      sender_id: senderId,
+      text,
+      created_at: now(),
+      read: false,
+    })
+  }
+
+  function markConversationRead(mentorshipId, userId) {
+    messagesFor(mentorshipId)
+      .filter((m) => m.sender_id !== userId && !m.read)
+      .forEach((m) => {
+        m.read = true
+      })
   }
 
   // ---------- Ending a mentorship ----------
@@ -569,7 +605,7 @@ export const usePlatformStore = defineStore('platform', () => {
   escalateExpiredRequests()
 
   return {
-    db, toasts, toast, resetDemo,
+    db, toasts, toast,
     currentUser, userById, mentorshipById, sessionById, endRequestById,
     mentors, mentees, verifiedMentors, manageableMentors, manageableMentees, pendingMentors, pendingMentees,
     activeMentorshipForMentee, activeMentorshipsForMentor, requestsForMentor, openRequestsForMentee, openStalledForMentee,
@@ -580,6 +616,7 @@ export const usePlatformStore = defineStore('platform', () => {
     approveUser, rejectUser, restrictUser, liftRestriction, assignMentorManually, resolveConflict, rejectEscalation,
     requestMentor, withdrawRequest, askAdminForMentor, submitSessionFeedback,
     acceptRequest, declineRequest, optInForCapacity, dismissCapacityPrompt, createSession, logSession,
+    messagesFor, unreadCount, conversationsFor, totalUnread, sendMessage, markConversationRead,
     requestEnd, withdrawEnd, confirmEnd, disputeEnd,
   }
 })

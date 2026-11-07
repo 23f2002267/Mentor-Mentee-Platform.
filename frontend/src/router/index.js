@@ -24,6 +24,7 @@ const routes = [
     children: [
       { path: 'dashboard', name: 'mentee-dashboard', component: () => import('@/views/mentee/DashboardView.vue') },
       { path: 'mentor', name: 'mentee-mentor', component: () => import('@/views/mentee/FindMentorView.vue'), meta: { verifiedOnly: true } },
+      { path: 'chat', name: 'mentee-chat', component: () => import('@/views/shared/ChatView.vue'), meta: { verifiedOnly: true } },
       { path: 'sessions', name: 'mentee-sessions', component: () => import('@/views/mentee/SessionsView.vue'), meta: { verifiedOnly: true } },
       { path: 'profile', name: 'mentee-profile', component: () => import('@/views/mentee/ProfileView.vue') },
       { path: 'end-mentorship/:id', name: 'mentee-end', component: () => import('@/views/shared/EndMentorshipView.vue'), meta: { verifiedOnly: true, hideSidebar: true } },
@@ -36,6 +37,7 @@ const routes = [
     redirect: '/mentor/dashboard',
     children: [
       { path: 'dashboard', name: 'mentor-dashboard', component: () => import('@/views/mentor/DashboardView.vue') },
+      { path: 'chat', name: 'mentor-chat', component: () => import('@/views/shared/ChatView.vue'), meta: { verifiedOnly: true } },
       { path: 'sessions', name: 'mentor-sessions', component: () => import('@/views/mentor/SessionsView.vue'), meta: { verifiedOnly: true } },
       { path: 'profile', name: 'mentor-profile', component: () => import('@/views/mentor/ProfileView.vue') },
       { path: 'end-mentorship/:id', name: 'mentor-end', component: () => import('@/views/shared/EndMentorshipView.vue'), meta: { verifiedOnly: true, hideSidebar: true } },

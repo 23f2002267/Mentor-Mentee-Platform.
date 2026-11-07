@@ -441,6 +441,22 @@ export function createSeed() {
     },
   ]
 
+  const message = (id, mentorship_id, sender_id, text, created_at, read = true) => ({
+    id, mentorship_id, sender_id, text, created_at, read,
+  })
+  const hoursAgo = (hours) => new Date(Date.now() - hours * 3600000).toISOString()
+
+  const messages = [
+    message('msg-1', 'ms-priya', 'mt-rahul', 'Hi Priya, glad we matched! What would you like to focus on first?', ago(20, 11)),
+    message('msg-2', 'ms-priya', 'me-priya', 'Thanks Rahul! Mainly backend interviews. I struggle most with DSA rounds.', ago(20, 12)),
+    message('msg-3', 'ms-priya', 'mt-rahul', "That's very fixable. Let's start with a roadmap on our next call.", ago(20, 13)),
+    message('msg-4', 'ms-priya', 'me-priya', 'I finished the arrays and strings sets you shared. Should I move on to trees?', hoursAgo(26)),
+    message('msg-5', 'ms-priya', 'mt-rahul', 'Nice work. Yes, start trees, and keep two easy problems for warm-up before the mock interview.', hoursAgo(3), false),
+    message('msg-6', 'ms-arjun', 'me-arjun', 'Hi, are you free to reschedule this week?', ago(9, 16)),
+    message('msg-7', 'ms-karan', 'mt-kavya', 'Congratulations on the offer, Karan!', ago(7, 10)),
+    message('msg-8', 'ms-karan', 'me-karan', 'Thank you! I could not have prepared without your help.', ago(7, 12)),
+  ]
+
   // Alumni emails pre-populated by the programme, used by the "Become a mentor" page.
   const alumni_invites = [
     { email: 'neha.menon@alumni.iitm.ac.in', full_name: 'Neha Menon', graduation_year: 2023, used: false },
@@ -457,6 +473,7 @@ export function createSeed() {
     escalations,
     admin_actions: [],
     notifications,
+    messages,
     alumni_invites,
   }
 }
