@@ -499,6 +499,9 @@ export const usePlatformStore = defineStore('platform', () => {
     ]
   }
 
+  const chatPartner = (conversation, userId) =>
+    userById(conversation.mentor_id === userId ? conversation.mentee_id : conversation.mentor_id)
+
   const totalUnread = (userId) =>
     conversationsFor(userId).reduce((total, m) => total + unreadCount(m.id, userId), 0)
 
@@ -616,7 +619,7 @@ export const usePlatformStore = defineStore('platform', () => {
     approveUser, rejectUser, restrictUser, liftRestriction, assignMentorManually, resolveConflict, rejectEscalation,
     requestMentor, withdrawRequest, askAdminForMentor, submitSessionFeedback,
     acceptRequest, declineRequest, optInForCapacity, dismissCapacityPrompt, createSession, logSession,
-    messagesFor, unreadCount, conversationsFor, totalUnread, sendMessage, markConversationRead,
+    messagesFor, unreadCount, conversationsFor, chatPartner, totalUnread, sendMessage, markConversationRead,
     requestEnd, withdrawEnd, confirmEnd, disputeEnd,
   }
 })

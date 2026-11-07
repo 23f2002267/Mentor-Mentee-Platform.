@@ -296,7 +296,7 @@ button.chip:hover { border-color: var(--info-ink); }
 .app-sidebar a { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; margin-bottom: 0.35rem; border-radius: 0.4rem; text-decoration: none; color: #333; font-size: 0.92rem; }
 .app-sidebar a:hover { background: #ebebeb; }
 .app-sidebar a.router-link-active { background: var(--brand); color: #fff; font-weight: 600; }
-.app-main { flex: 1; min-width: 0; padding: 1.5rem 2rem 3rem; max-width: 1180px; }
+.app-main { flex: 1; min-width: 0; padding: 1.5rem 2rem 6rem; max-width: 1180px; }
 .nav-count { margin-left: auto; font-size: 0.72rem; font-weight: 700; background: var(--brand); color: #fff; border-radius: 999px; padding: 0 0.45rem; }
 .router-link-active .nav-count { background: #fff; color: var(--brand); }
 
@@ -322,7 +322,7 @@ button.chip:hover { border-color: var(--info-ink); }
 .otp-row { display: flex; gap: 0.6rem; }
 .otp-row input { width: 3rem; height: 3.25rem; text-align: center; font-size: 1.2rem; font-weight: 600; padding: 0; }
 
-.toast-host { position: fixed; right: 1rem; bottom: 1rem; z-index: 2000; display: flex; flex-direction: column; gap: 0.5rem; max-width: 22rem; }
+.toast-host { pointer-events: none; position: fixed; right: 1rem; top: 4.5rem; z-index: 2000; display: flex; flex-direction: column; gap: 0.5rem; max-width: 22rem; }
 
 /* Chart */
 .chart-wrap { position: relative; }
@@ -336,7 +336,7 @@ button.chip:hover { border-color: var(--info-ink); }
   .app-sidebar { width: 100%; display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.5rem; border-right: 0; border-bottom: 1px solid var(--line); }
   .app-sidebar a { margin-bottom: 0; white-space: nowrap; }
   .app-sidebar a i { display: none; }
-  .app-main { padding: 1.1rem 1rem 2.5rem; }
+  .app-main { padding: 1.1rem 1rem 5.5rem; }
   .otp-row { gap: 0.35rem; }
   .otp-row input { width: 2.5rem; height: 2.9rem; }
   .auth-card { margin: 0.75rem; padding: 1.1rem; }

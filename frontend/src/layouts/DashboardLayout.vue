@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppBrand from '@/components/AppBrand.vue'
+import ChatWidget from '@/components/chat/ChatWidget.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -14,6 +15,8 @@ const router = useRouter()
 const user = computed(() => store.currentUser)
 const isVerified = computed(() => user.value?.status === 'VERIFIED')
 const isAdmin = computed(() => user.value?.role === 'ADMIN')
+// The chat page already shows the conversation, so the floating widget steps aside there.
+const showChatWidget = computed(() => !isAdmin.value && isVerified.value && !route.name?.toString().endsWith('-chat'))
 
 const navItems = computed(() => {
   if (!user.value) return []
@@ -34,11 +37,8 @@ const navItems = computed(() => {
       { to: `${base}/profile`, label: 'Profile', icon: 'bi-person' },
     ]
   }
-  // Chat appears in the menu once there is someone to talk to.
-  const chat = (base) =>
-    store.conversationsFor(user.value.id).length
-      ? [{ to: `${base}/chat`, label: 'Chat', icon: 'bi-chat-dots', count: store.totalUnread(user.value.id) }]
-      : []
+  // Before a match, the chat page explains that it opens once someone is assigned.
+  const chat = (base) => [{ to: `${base}/chat`, label: 'Chat', icon: 'bi-chat-dots', count: store.totalUnread(user.value.id) }]
   if (user.value.role === 'MENTOR') {
     return [
       { to: '/mentor/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
@@ -94,5 +94,6 @@ function logout() {
         <RouterView />
       </main>
     </div>
+    <ChatWidget v-if="showChatWidget" />
   </div>
 </template>

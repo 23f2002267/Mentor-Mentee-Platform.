@@ -3,12 +3,13 @@ import { computed, reactive, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import { usePlatformStore } from '@/stores/platform'
 
+const props = defineProps({ mentorshipId: { type: String, default: '' } })
 const emit = defineEmits(['close'])
 const store = usePlatformStore()
 
 const mentorships = computed(() => store.activeMentorshipsForMentor(store.currentUser.id))
 const form = reactive({
-  mentorship_id: mentorships.value.length === 1 ? mentorships.value[0].id : '',
+  mentorship_id: props.mentorshipId || (mentorships.value.length === 1 ? mentorships.value[0].id : ''),
   topic: '',
   date: '',
   time: '',

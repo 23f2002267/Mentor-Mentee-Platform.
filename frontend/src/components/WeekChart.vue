@@ -1,17 +1,28 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 // Grouped weekly bars on one shared axis, with hover tooltips, a legend and a screen-reader table.
 const props = defineProps({
   labels: { type: Array, required: true },
   series: { type: Array, required: true }, // [{ name, color, values }]
   caption: { type: String, required: true },
+  height: { type: Number, default: 200 },
 })
 
-const W = 640
-const H = 200
+// Drawn at the container's real width, so text keeps the same size on any screen.
+const W = ref(640)
+const H = props.height
+const wrap = ref(null)
+let observer = null
+onMounted(() => {
+  observer = new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width > 0) W.value = Math.round(entry.contentRect.width)
+  })
+  observer.observe(wrap.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 const PAD = { top: 14, right: 8, bottom: 26, left: 28 }
-const plotW = W - PAD.left - PAD.right
+const plotW = computed(() => W.value - PAD.left - PAD.right)
 const plotH = H - PAD.top - PAD.bottom
 const BAR_GAP = 2
 
@@ -27,7 +38,9 @@ const ticks = computed(() => {
 })
 const top = computed(() => ticks.value.at(-1))
 const y = (value) => PAD.top + plotH - (value / top.value) * plotH
-const bandW = computed(() => plotW / props.labels.length)
+const bandW = computed(() => plotW.value / props.labels.length)
+// On narrow screens label every other week, always keeping the latest.
+const showLabel = (week) => bandW.value >= 48 || (props.labels.length - 1 - week) % 2 === 0
 
 function barPath(weekIndex, seriesIndex, value) {
   const groupW = Math.min(bandW.value * 0.6, 18 * props.series.length)
@@ -43,7 +56,7 @@ const tooltipStyle = computed(() => {
   if (hovered.value === null) return {}
   const center = PAD.left + bandW.value * (hovered.value + 0.5)
   const highest = Math.max(...props.series.map((s) => s.values[hovered.value]))
-  return { left: `${(center / W) * 100}%`, top: `${(y(highest) / H) * 100}%` }
+  return { left: `${(center / W.value) * 100}%`, top: `${(y(highest) / H) * 100}%` }
 })
 </script>
 
@@ -55,7 +68,7 @@ const tooltipStyle = computed(() => {
         <span class="legend-swatch" :style="{ background: s.color }"></span>{{ s.name }}
       </span>
     </div>
-    <div class="chart-wrap">
+    <div ref="wrap" class="chart-wrap">
       <svg :viewBox="`0 0 ${W} ${H}`" class="w-100 d-block" role="img" :aria-label="caption">
         <g v-for="tick in ticks" :key="tick">
           <line :x1="PAD.left" :x2="W - PAD.right" :y1="y(tick)" :y2="y(tick)" stroke="#e6e6e6" />
@@ -66,7 +79,7 @@ const tooltipStyle = computed(() => {
           <template v-for="(s, i) in series" :key="s.name">
             <path v-if="s.values[week] > 0" :d="barPath(week, i, s.values[week])" :fill="s.color" />
           </template>
-          <text :x="PAD.left + bandW * (week + 0.5)" :y="H - 8" text-anchor="middle" font-size="10.5" fill="#666">{{ label }}</text>
+          <text v-if="showLabel(week)" :x="PAD.left + bandW * (week + 0.5)" :y="H - 8" text-anchor="middle" font-size="10.5" fill="#666">{{ label }}</text>
           <rect
             :x="PAD.left + bandW * week"
             :y="PAD.top"
