@@ -221,7 +221,7 @@ function submitEnd({ reason, feedback }) {
         <p v-else class="table-card-empty">Nothing scheduled yet. Your mentor will set up the next session.</p>
       </section>
 
-      <section class="table-card">
+      <section class="table-card matched-feedback has-chat-button">
         <div class="table-card-head">
           <h2 class="section-title">How did it go? ({{ awaitingFeedback.length }})</h2>
         </div>
@@ -249,7 +249,7 @@ function submitEnd({ reason, feedback }) {
         <p v-else class="table-card-empty">You're all caught up.</p>
       </section>
 
-      <section class="table-card has-chat-button">
+      <section class="table-card matched-notes has-chat-button">
         <div class="table-card-head">
           <h2 class="section-title">Notes from your mentor ({{ mentorNotes.length }})</h2>
         </div>
@@ -414,5 +414,13 @@ function submitEnd({ reason, feedback }) {
 }
 @media (min-width: 992px) and (min-height: 620px) {
   .matched-grid { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+}
+/* Tall screens: an even 2 x 2, with the mentor card only as tall as its content. */
+@media (min-width: 992px) and (min-height: 900px) {
+  .matched-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+  .matched-grid > .matched-mentor { grid-column: 1; grid-row: 1; }
+  .matched-grid > .matched-upcoming { grid-column: 2; grid-row: 1; }
+  .matched-grid > .matched-notes { grid-column: 1; grid-row: 2; }
+  .matched-grid > .matched-feedback { grid-column: 2; grid-row: 2; }
 }
 </style>
