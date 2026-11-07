@@ -383,7 +383,8 @@ button.chip:hover { border-color: var(--info-ink); }
   .app-shell { flex-direction: column; }
   .app-sidebar { position: static; width: 100%; height: auto; display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.5rem; border-right: 0; border-bottom: 1px solid var(--line); }
   .sidebar-toggle { display: none; }
-  .app-sidebar a { margin-bottom: 0; white-space: nowrap; }
+  .app-sidebar a { flex-shrink: 0; margin-bottom: 0; padding: 0.45rem 0.55rem; font-size: 0.85rem; white-space: nowrap; }
+  .app-sidebar .nav-count { margin-left: 0; }
   .app-sidebar a i { display: none; }
   .app-main { padding: 1.1rem 1rem 5.5rem; }
   .otp-row { gap: 0.35rem; }

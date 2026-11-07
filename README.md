@@ -44,13 +44,14 @@ The frontend runs entirely on dummy data held in browser memory. Nothing is save
 ### Mentor
 - Dashboard with capacity, incoming requests, active mentees, upcoming sessions and feedback summary
 - Accept or reject mentee requests, and opt in to take an extra mentee
-- Create sessions and log meetings with qualitative notes
+- Upcoming and Previous session tabs, creating sessions, and logging meetings with qualitative notes
 - Profile editing
 
 ### Administrator
-- Overview with counts and a weekly signups and sessions chart
+- Overview with counts, a weekly signups and sessions chart, and a mentee status pie chart
 - Review, approve or reject new mentor and mentee accounts, with required feedback on rejection
-- Search and filter mentors and mentees, view session history, and restrict accounts
+- Tables of mentors and mentees with search and filters, and restrict accounts
+- User details showing written feedback from both the mentor and the mentee
 - Escalation queues: assign a mentor to stalled requests, and resolve or reject conflicts
 - Notifications, including when a mentor rejects a mentee's request
 

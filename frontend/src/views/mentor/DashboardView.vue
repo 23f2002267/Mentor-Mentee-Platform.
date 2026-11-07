@@ -8,14 +8,14 @@ import UnderReviewPanel from '@/components/UnderReviewPanel.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import WeekChart from '@/components/WeekChart.vue'
 import CreateSessionModal from '@/components/mentor/CreateSessionModal.vue'
-import { useWindowHeight } from '@/composables/useWindowHeight'
+import { useFitHeight } from '@/composables/useFitHeight'
 import { usePlatformStore } from '@/stores/platform'
 import { dateTime, firstName, shortDate, timeAgo } from '@/utils/format'
 import { levelLabel, needsSummary } from '@/utils/profile'
 
 const store = usePlatformStore()
 // Taller screens get a larger chart instead of empty space.
-const windowHeight = useWindowHeight()
+const windowHeight = useFitHeight()
 const chartHeight = computed(() => Math.min(260, Math.max(92, windowHeight.value - 688)))
 const router = useRouter()
 
@@ -227,7 +227,11 @@ const schedulingFor = ref(null)
         </section>
 
         <section class="panel panel-white py-2 px-3">
+          <p v-if="!sessions.length" class="small text-secondary py-1 mb-0">
+            <i class="bi bi-bar-chart" aria-hidden="true"></i> Your weekly sessions chart will appear after your first session.
+          </p>
           <WeekChart
+            v-else
             caption="Sessions per week"
             :labels="chart.labels"
             :series="[{ name: 'Sessions', color: '#A31D33', values: chart.counts }]"

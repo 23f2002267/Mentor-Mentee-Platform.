@@ -5,7 +5,7 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import WeekChart from '@/components/WeekChart.vue'
 import AdminUserModal from '@/components/admin/AdminUserModal.vue'
 import EscalationModal from '@/components/admin/EscalationModal.vue'
-import { useWindowHeight } from '@/composables/useWindowHeight'
+import { useFitHeight } from '@/composables/useFitHeight'
 import { usePlatformStore } from '@/stores/platform'
 import { daysWaiting, timeAgo } from '@/utils/format'
 import { levelLabel } from '@/utils/profile'
@@ -13,7 +13,7 @@ import { levelLabel } from '@/utils/profile'
 const store = usePlatformStore()
 
 // Taller screens get a larger chart and longer lists instead of empty space.
-const windowHeight = useWindowHeight()
+const windowHeight = useFitHeight()
 const chartHeight = computed(() => Math.min(280, Math.max(135, windowHeight.value - 645)))
 const listSize = computed(() => (windowHeight.value >= 1000 ? 4 : 2))
 const escalationListSize = computed(() => (windowHeight.value >= 1000 ? 5 : 3))
