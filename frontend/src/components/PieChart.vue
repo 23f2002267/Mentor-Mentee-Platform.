@@ -41,7 +41,7 @@ const hoveredSlice = computed(() => (hovered.value === null ? null : props.slice
 </script>
 
 <template>
-  <figure class="mb-0">
+  <figure class="mb-0 pie-figure">
     <figcaption class="fw-semibold small mb-2">{{ caption }}</figcaption>
     <p v-if="!total" class="small text-secondary mb-0">No data yet.</p>
     <div v-else class="pie-layout">
@@ -93,11 +93,13 @@ const hoveredSlice = computed(() => (hovered.value === null ? null : props.slice
 </template>
 
 <style scoped>
-.pie-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
-.pie-wrap { position: relative; flex: 0 0 auto; width: clamp(92px, 11vh, 150px); }
+.pie-figure { display: flex; flex-direction: column; height: 100%; }
+.pie-layout { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; gap: 1rem; }
+.pie-wrap { position: relative; flex: 0 0 clamp(110px, 44%, 240px); height: 100%; display: flex; align-items: center; }
+.pie-wrap svg { max-height: 100%; }
 .pie-tooltip { top: 0; left: 50%; }
-.pie-legend { flex: 1 1 130px; min-width: 0; list-style: none; padding: 0; margin: 0; font-size: 0.8rem; }
-.pie-legend li { display: flex; align-items: center; gap: 0.1rem; padding: 0.1rem 0; transition: opacity 0.12s; }
+.pie-legend { flex: 1 1 0; min-width: 0; list-style: none; padding: 0; margin: 0; font-size: 0.8rem; }
+.pie-legend li { display: flex; align-items: center; gap: 0.1rem; padding: 0.15rem 0; transition: opacity 0.12s; }
 .pie-legend li.dimmed { opacity: 0.5; }
 .pie-legend .legend-swatch { flex-shrink: 0; }
 .pie-label { flex: 1; min-width: 0; }

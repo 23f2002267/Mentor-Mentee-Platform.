@@ -38,13 +38,13 @@ The frontend runs entirely on dummy data held in browser memory. Nothing is save
 - Mentor search with filters, match percentages and mentor requests
 - "Ask Admin for Mentor" when no suitable mentor is found
 - Contact details that unlock after a match
-- Upcoming sessions, session history and written feedback
+- Upcoming and History session tabs, with written feedback
 - Profile editing
 
 ### Mentor
 - Dashboard with capacity, incoming requests, active mentees, upcoming sessions and feedback summary
 - Accept or reject mentee requests, and opt in to take an extra mentee
-- Upcoming and Previous session tabs, creating sessions, and logging meetings with qualitative notes
+- Upcoming and History session tabs, creating sessions, and logging meetings with qualitative notes
 - Profile editing
 
 ### Administrator
@@ -52,7 +52,7 @@ The frontend runs entirely on dummy data held in browser memory. Nothing is save
 - Review, approve or reject new mentor and mentee accounts, with required feedback on rejection
 - Tables of mentors and mentees with search and filters, and restrict accounts
 - User details showing written feedback from both the mentor and the mentee
-- Escalation queues: assign a mentor to stalled requests, and resolve or reject conflicts
+- Escalation tables: assign a mentor to stalled requests, and resolve or reject conflicts
 - Notifications, including when a mentor rejects a mentee's request
 
 ### Shared

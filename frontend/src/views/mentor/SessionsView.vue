@@ -11,7 +11,7 @@ import { dateTimeRange, shortDate } from '@/utils/format'
 const store = usePlatformStore()
 const route = useRoute()
 const router = useRouter()
-const tab = computed(() => (route.query.tab === 'previous' ? 'previous' : 'upcoming'))
+const tab = computed(() => (route.query.tab === 'history' ? 'history' : 'upcoming'))
 const me = computed(() => store.currentUser)
 const sessions = computed(() => store.sessionsForMentor(me.value.id))
 const upcoming = computed(() => store.upcomingOf(sessions.value))
@@ -34,30 +34,28 @@ const logFor = ref(null)
 </script>
 
 <template>
-  <div>
+  <div class="fit-page from-tablet">
     <h1 class="page-title">Overview</h1>
-    <div class="row row-cols-2 row-cols-md-5 g-2 mb-4">
-      <div v-for="stat in stats" :key="stat.label" class="col">
-        <div class="stat-tile" :class="{ 'alert-tone': stat.alert }">
-          <strong>{{ stat.value }}</strong>{{ stat.label }}
-        </div>
+    <div class="dash-stats">
+      <div v-for="stat in stats" :key="stat.label" class="stat-tile" :class="{ 'alert-tone': stat.alert }">
+        <strong>{{ stat.value }}</strong>{{ stat.label }}
       </div>
     </div>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
       <div class="tab-toggle mb-0" role="tablist" aria-label="Sessions">
         <button type="button" role="tab" class="btn" :class="tab === 'upcoming' ? 'btn-primary' : 'btn-neutral fw-normal'" :aria-selected="tab === 'upcoming'" @click="router.replace({ query: {} })">
           Upcoming ({{ upcoming.length }})
         </button>
-        <button type="button" role="tab" class="btn" :class="tab === 'previous' ? 'btn-primary' : 'btn-neutral fw-normal'" :aria-selected="tab === 'previous'" @click="router.replace({ query: { tab: 'previous' } })">
-          Previous ({{ history.length }})
+        <button type="button" role="tab" class="btn" :class="tab === 'history' ? 'btn-primary' : 'btn-neutral fw-normal'" :aria-selected="tab === 'history'" @click="router.replace({ query: { tab: 'history' } })">
+          History ({{ history.length }})
         </button>
       </div>
       <button v-if="canCreate" type="button" class="btn btn-soft-info btn-sm" @click="showCreate = true">+ New Session</button>
       <span v-else class="small text-secondary">Accept a mentee to schedule sessions</span>
     </div>
 
-    <div v-if="tab === 'upcoming'" role="tabpanel" class="d-grid gap-2">
+    <div v-if="tab === 'upcoming'" role="tabpanel" class="fit-fill stack has-chat-button">
       <SessionBanner v-if="upcoming[0]" :session="upcoming[0]" :counterpart="store.sessionMentee(upcoming[0])">
         <a class="btn btn-sm btn-light" :href="upcoming[0].meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
         <button type="button" class="btn btn-sm btn-light" @click="logFor = upcoming[0]">Log meeting</button>
@@ -76,7 +74,7 @@ const logFor = ref(null)
       <p v-if="!upcoming.length" class="panel text-secondary mb-0">No upcoming sessions.</p>
     </div>
 
-    <div v-else role="tabpanel" class="d-grid gap-2">
+    <div v-else role="tabpanel" class="fit-fill stack has-chat-button">
       <div v-for="session in history" :key="session.id" class="list-row muted">
         <div>
           <strong>{{ session.topic }}</strong>

@@ -43,7 +43,7 @@ const stats = computed(() => [
   { label: 'Active mentees', value: activeMentorships.value.length, icon: 'bi-people' },
   { label: 'Open requests', value: requests.value.length, icon: 'bi-inbox', alert: hasCapacity.value && requests.value.length > 0 },
   { label: 'Upcoming sessions', value: upcoming.value.length, icon: 'bi-calendar-event', to: '/mentor/sessions' },
-  { label: 'Sessions to log', value: toLog.value.length, icon: 'bi-pencil-square', to: '/mentor/sessions?tab=previous', alert: toLog.value.length > 0 },
+  { label: 'Sessions to log', value: toLog.value.length, icon: 'bi-pencil-square', to: '/mentor/sessions?tab=history', alert: toLog.value.length > 0 },
   { label: 'Unread messages', value: unreadMessages.value, icon: 'bi-chat-dots', to: '/mentor/chat', alert: unreadMessages.value > 0 },
 ])
 

@@ -7,16 +7,19 @@ const props = defineProps({
   series: { type: Array, required: true }, // [{ name, color, values }]
   caption: { type: String, required: true },
   height: { type: Number, default: 200 },
+  fill: Boolean, // Take the height of the surrounding panel instead of a fixed height.
 })
 
 // Drawn at the container's real width, so text keeps the same size on any screen.
 const W = ref(640)
-const H = computed(() => props.height)
+const measuredHeight = ref(200)
+const H = computed(() => (props.fill ? measuredHeight.value : props.height))
 const wrap = ref(null)
 let observer = null
 onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
     if (entry.contentRect.width > 0) W.value = Math.round(entry.contentRect.width)
+    if (entry.contentRect.height > 0) measuredHeight.value = Math.round(entry.contentRect.height)
   })
   observer.observe(wrap.value)
 })
@@ -43,7 +46,7 @@ const bandW = computed(() => plotW.value / props.labels.length)
 const showLabel = (week) => bandW.value >= 48 || (props.labels.length - 1 - week) % 2 === 0
 
 function barPath(weekIndex, seriesIndex, value) {
-  const groupW = Math.min(bandW.value * 0.6, 18 * props.series.length)
+  const groupW = Math.min(bandW.value * 0.6, 22 * props.series.length)
   const barW = (groupW - BAR_GAP * (props.series.length - 1)) / props.series.length
   const x = PAD.left + bandW.value * weekIndex + (bandW.value - groupW) / 2 + seriesIndex * (barW + BAR_GAP)
   const yTop = y(value)
@@ -61,13 +64,15 @@ const tooltipStyle = computed(() => {
 </script>
 
 <template>
-  <figure class="mb-0">
-    <figcaption class="fw-semibold small mb-1">{{ caption }}</figcaption>
-    <div v-if="series.length > 1" class="small text-secondary mb-1">
-      <span v-for="s in series" :key="s.name" class="me-3">
-        <span class="legend-swatch" :style="{ background: s.color }"></span>{{ s.name }}
+  <figure class="mb-0" :class="{ 'chart-fill': fill }">
+    <figcaption class="d-flex flex-wrap justify-content-between column-gap-3 small mb-1">
+      <span class="fw-semibold">{{ caption }}</span>
+      <span v-if="series.length > 1" class="text-secondary">
+        <span v-for="s in series" :key="s.name" class="ms-2">
+          <span class="legend-swatch" :style="{ background: s.color }"></span>{{ s.name }}
+        </span>
       </span>
-    </div>
+    </figcaption>
     <div ref="wrap" class="chart-wrap">
       <svg :viewBox="`0 0 ${W} ${H}`" class="w-100 d-block" role="img" :aria-label="caption">
         <g v-for="tick in ticks" :key="tick">
@@ -112,3 +117,13 @@ const tooltipStyle = computed(() => {
     </div>
   </figure>
 </template>
+
+<style scoped>
+.chart-fill { display: flex; flex-direction: column; height: 100%; }
+.chart-fill .chart-wrap { flex: 1 1 0; min-height: 200px; }
+.chart-fill svg { position: absolute; inset: 0; height: 100%; }
+
+@media (min-width: 992px) and (min-height: 620px) {
+  .chart-fill .chart-wrap { min-height: 100px; }
+}
+</style>

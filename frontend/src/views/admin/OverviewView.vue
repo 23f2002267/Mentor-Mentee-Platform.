@@ -5,18 +5,11 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import WeekChart from '@/components/WeekChart.vue'
 import AdminUserModal from '@/components/admin/AdminUserModal.vue'
 import EscalationModal from '@/components/admin/EscalationModal.vue'
-import { useFitHeight } from '@/composables/useFitHeight'
 import { usePlatformStore } from '@/stores/platform'
 import { daysWaiting, timeAgo } from '@/utils/format'
 import { levelLabel } from '@/utils/profile'
 
 const store = usePlatformStore()
-
-// Taller screens get a larger chart and longer lists instead of empty space.
-const windowHeight = useFitHeight()
-const chartHeight = computed(() => Math.min(280, Math.max(135, windowHeight.value - 645)))
-const listSize = computed(() => (windowHeight.value >= 1000 ? 4 : 2))
-const escalationListSize = computed(() => (windowHeight.value >= 1000 ? 5 : 3))
 
 const nonAdmins = computed(() => [...store.mentors, ...store.mentees])
 const pendingCount = computed(() => store.pendingMentors.length + store.pendingMentees.length)
@@ -65,6 +58,25 @@ const menteeSlices = computed(() => {
   ]
 })
 
+const verificationTables = computed(() => [
+  {
+    title: 'New mentee verification',
+    link: '/admin/mentees?tab=new',
+    heading: 'Student',
+    users: store.pendingMentees,
+    detail: levelLabel,
+    empty: 'No registrations are waiting.',
+  },
+  {
+    title: 'New mentor verification',
+    link: '/admin/mentors?tab=new',
+    heading: 'Applicant',
+    users: store.pendingMentors,
+    detail: (user) => `${user.profile.industry} · ${user.profile.years_experience} yrs`,
+    empty: 'No applications are waiting.',
+  },
+])
+
 const detailsFor = ref(null)
 const escalationFor = ref(null)
 </script>
@@ -97,116 +109,108 @@ const escalationFor = ref(null)
       </RouterLink>
     </div>
 
-    <div class="dash-body">
-      <div class="dash-col">
-        <div class="chart-row">
-          <section class="panel panel-white py-2 px-3 chart-row-main">
-            <WeekChart caption="Signups and sessions per week" :labels="signups.labels" :series="series" :height="chartHeight" />
-          </section>
-          <section class="panel panel-white py-2 px-3 chart-row-side">
-            <PieChart caption="Mentee status" :slices="menteeSlices" unit="mentees" />
-          </section>
+    <div class="dash-fill admin-grid">
+      <section class="panel panel-white admin-chart admin-bar">
+        <WeekChart caption="Signups and sessions per week" :labels="signups.labels" :series="series" fill />
+      </section>
+      <section class="panel panel-white admin-chart admin-pie">
+        <PieChart caption="Mentee status" :slices="menteeSlices" unit="mentees" />
+      </section>
+
+      <section class="table-card">
+        <div class="table-card-head">
+          <h2 class="section-title">Open escalations ({{ escalations.length }})</h2>
+          <RouterLink to="/admin/escalations" class="small text-nowrap">View all</RouterLink>
         </div>
+        <div v-if="escalations.length" class="data-table-wrap">
+          <table class="table table-sm table-hover align-middle data-table">
+            <thead>
+              <tr>
+                <th scope="col">Request</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in escalations" :key="item.id" @click="escalationFor = item">
+                <td>
+                  <div class="d-flex flex-wrap align-items-center gap-1">
+                    <span class="fw-semibold">{{ escalationTitle(item) }}</span>
+                    <span class="status-pill table-pill" :class="item.type === 'STALLED' ? 'pill-warning' : 'pill-danger'">
+                      {{ item.type === 'STALLED' ? 'Stalled' : 'Conflict' }}
+                    </span>
+                  </div>
+                  <div class="small text-secondary">{{ escalationDetail(item) }} &middot; Waiting {{ daysWaiting(item.created_at) }}</div>
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-neutral btn-sm" :aria-label="`Review ${escalationTitle(item)}`" @click.stop="escalationFor = item">Review</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="table-card-empty">No open escalations. Everything is on track.</p>
+      </section>
 
-        <section>
-          <div class="d-flex justify-content-between align-items-baseline mb-2">
-            <h2 class="section-title">Open escalations ({{ escalations.length }})</h2>
-            <RouterLink to="/admin/escalations" class="small">View all</RouterLink>
-          </div>
-          <div class="d-grid gap-2">
-            <div v-for="item in escalations.slice(0, escalationListSize)" :key="item.id" class="list-row compact">
-              <div style="min-width: 0">
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                  <strong>{{ escalationTitle(item) }}</strong>
-                  <span class="status-pill" :class="item.type === 'STALLED' ? 'pill-warning' : 'pill-danger'">
-                    {{ item.type === 'STALLED' ? 'Stalled' : 'Conflict' }}
-                  </span>
-                </div>
-                <div class="small text-secondary">{{ escalationDetail(item) }} &middot; Waiting {{ daysWaiting(item.created_at) }}</div>
-              </div>
-              <button type="button" class="btn btn-neutral btn-sm" @click="escalationFor = item">Review</button>
-            </div>
-            <p v-if="!escalations.length" class="panel text-secondary mb-0">No open escalations. Everything is on track.</p>
-          </div>
-        </section>
-      </div>
-
-      <div class="dash-col">
-        <section>
-          <div class="d-flex justify-content-between align-items-baseline mb-2">
-            <h2 class="section-title">New mentee verification ({{ store.pendingMentees.length }})</h2>
-            <RouterLink to="/admin/mentees?tab=new" class="small">View all</RouterLink>
-          </div>
-          <div v-if="store.pendingMentees.length" class="data-table-wrap">
-            <table class="table table-sm table-hover align-middle data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Student</th>
-                  <th scope="col" class="d-none d-xxl-table-cell">Received</th>
-                  <th scope="col"><span class="visually-hidden">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="user in store.pendingMentees.slice(0, listSize)" :key="user.id" @click="detailsFor = user.id">
-                  <td>
-                    <div class="d-flex align-items-center gap-2">
-                      <UserAvatar :user="user" :size="30" />
-                      <div style="min-width: 0">
-                        <div class="fw-semibold">{{ user.full_name }}</div>
-                        <div class="small text-secondary">{{ levelLabel(user) }}</div>
-                      </div>
+      <section v-for="table in verificationTables" :key="table.title" class="table-card">
+        <div class="table-card-head">
+          <h2 class="section-title">{{ table.title }} ({{ table.users.length }})</h2>
+          <RouterLink :to="table.link" class="small text-nowrap">View all</RouterLink>
+        </div>
+        <div v-if="table.users.length" class="data-table-wrap">
+          <table class="table table-sm table-hover align-middle data-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ table.heading }}</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="user in table.users" :key="user.id" @click="detailsFor = user.id">
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <UserAvatar :user="user" :size="30" />
+                    <div style="min-width: 0">
+                      <div class="fw-semibold">{{ user.full_name }}</div>
+                      <div class="small text-secondary">{{ table.detail(user) }} &middot; {{ timeAgo(user.created_at) }}</div>
                     </div>
-                  </td>
-                  <td class="d-none d-xxl-table-cell text-nowrap">{{ timeAgo(user.created_at) }}</td>
-                  <td class="text-end">
-                    <button type="button" class="btn btn-neutral btn-sm text-nowrap" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View<span class="d-none d-sm-inline"> details</span></button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p v-else class="panel text-secondary small mb-0">No registrations are waiting.</p>
-        </section>
-
-        <section>
-          <div class="d-flex justify-content-between align-items-baseline mb-2">
-            <h2 class="section-title">New mentor verification ({{ store.pendingMentors.length }})</h2>
-            <RouterLink to="/admin/mentors?tab=new" class="small">View all</RouterLink>
-          </div>
-          <div v-if="store.pendingMentors.length" class="data-table-wrap">
-            <table class="table table-sm table-hover align-middle data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Applicant</th>
-                  <th scope="col" class="d-none d-xxl-table-cell">Received</th>
-                  <th scope="col"><span class="visually-hidden">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="user in store.pendingMentors.slice(0, listSize)" :key="user.id" @click="detailsFor = user.id">
-                  <td>
-                    <div class="d-flex align-items-center gap-2">
-                      <UserAvatar :user="user" :size="30" />
-                      <div style="min-width: 0">
-                        <div class="fw-semibold">{{ user.full_name }}</div>
-                        <div class="small text-secondary">{{ user.profile.industry }} &middot; {{ user.profile.years_experience }} yrs</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="d-none d-xxl-table-cell text-nowrap">{{ timeAgo(user.created_at) }}</td>
-                  <td class="text-end">
-                    <button type="button" class="btn btn-neutral btn-sm text-nowrap" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View<span class="d-none d-sm-inline"> details</span></button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p v-else class="panel text-secondary small mb-0">No applications are waiting.</p>
-        </section>
-      </div>
+                  </div>
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-neutral btn-sm" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="table-card-empty">{{ table.empty }}</p>
+      </section>
     </div>
 
     <AdminUserModal v-if="detailsFor" :user-id="detailsFor" @close="detailsFor = null" />
     <EscalationModal v-if="escalationFor" :escalation="escalationFor" @close="escalationFor = null" />
   </div>
 </template>
+
+<style scoped>
+.admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.admin-chart { position: relative; min-width: 0; padding: 0.6rem 0.9rem; overflow: hidden; }
+.table-pill { padding: 0 0.45rem; font-size: 0.7rem; }
+
+/* Tablets: charts on top, then an even two-column grid. */
+@media (min-width: 768px) {
+  .admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-bar { grid-column: 1 / -1; }
+}
+
+/* Desktop: 12 columns. Large charts on top and three equal tables below, filling the window. */
+@media (min-width: 992px) {
+  .admin-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .admin-bar { grid-column: span 8; }
+  .admin-pie { grid-column: span 4; }
+  .table-card { grid-column: span 4; }
+}
+@media (min-width: 992px) and (min-height: 620px) {
+  .admin-grid { grid-template-rows: minmax(0, 11fr) minmax(0, 9fr); }
+  .admin-grid .table-card :deep(.data-table-wrap) { max-height: none; }
+}
+</style>

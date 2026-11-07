@@ -55,7 +55,7 @@ const stats = computed(() => {
     label: 'Feedback to give',
     value: awaitingFeedback.value.length,
     icon: 'bi-pencil-square',
-    to: '/mentee/sessions',
+    to: '/mentee/sessions?tab=history',
     alert: awaitingFeedback.value.length > 0,
   }
   if (mentorship.value) {
