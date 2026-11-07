@@ -15,8 +15,6 @@ const feedbackFor = ref(null)
 
 <template>
   <div>
-    <h1 class="page-title">My sessions</h1>
-
     <h2 class="section-title mb-2">Upcoming</h2>
     <div class="d-grid gap-2 mb-4">
       <div v-for="session in upcoming" :key="session.id" class="list-row">

@@ -221,20 +221,6 @@ a.stat-tile:hover { border-color: var(--brand); }
 button.chip:hover { border-color: var(--info-ink); }
 .chip.active { background: var(--info-tint); border-color: var(--info-ink); color: var(--info-ink); font-weight: 500; }
 
-/* Stepper */
-.stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
-.stepper span {
-  text-align: center;
-  padding: 0.3rem 0.25rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: var(--surface-muted);
-  font-size: 0.85rem;
-  color: #555;
-}
-.stepper .current { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
-.stepper .done { background: var(--success-tint); border-color: var(--success-line); color: var(--success-ink); font-weight: 600; }
-
 /* Notices */
 .notice { border: 1.5px solid; border-radius: 0.6rem; padding: 0.75rem 1rem; font-size: 0.92rem; }
 .notice-warning { background: var(--warn-tint); border-color: var(--warn-line); color: var(--warn-ink); }
@@ -321,10 +307,8 @@ button.chip:hover { border-color: var(--info-ink); }
 /* Public pages */
 .public-footer { background: var(--brand); color: #fff; padding: 1rem; text-align: center; font-size: 0.88rem; }
 .public-footer a { color: #fff; }
-.auth-card { max-width: 620px; margin: 1.5rem auto 3rem; border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.75rem; background: #fff; }
-.auth-card.wide { max-width: 800px; }
 .dropzone { border: 2px dashed var(--line-strong); border-radius: 0.6rem; background: var(--surface-muted); padding: 1.2rem; text-align: center; font-size: 0.9rem; cursor: pointer; }
-.dropzone.dragging, .dropzone:hover { border-color: var(--brand); background: var(--brand-tint); }
+.dropzone.dragging, .dropzone:hover, .dropzone:focus-within { border-color: var(--brand); background: var(--brand-tint); }
 .dropzone.is-invalid { border-color: #dc3545; }
 
 .otp-row { display: flex; gap: 0.6rem; }
@@ -351,7 +335,4 @@ button.chip:hover { border-color: var(--info-ink); }
   .app-main { padding: 1.1rem 1rem 5.5rem; }
   .otp-row { gap: 0.35rem; }
   .otp-row input { width: 2.5rem; height: 2.9rem; }
-  .auth-card { margin: 0.75rem; padding: 1.1rem; }
-  .stepper { gap: 0.3rem; }
-  .stepper span { font-size: 0.72rem; }
 }

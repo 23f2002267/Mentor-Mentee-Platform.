@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import AuthSplit from '@/components/AuthSplit.vue'
 import OtpInput from '@/components/OtpInput.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { AcademicLevel, MAX_DOCUMENT_BYTES, PrimaryCategory, REQUIREMENT_LIMIT, SecondaryCategories } from '@/constants/enums'
@@ -9,10 +10,18 @@ import { usePlatformStore } from '@/stores/platform'
 const EMAIL_DOMAIN = '@ds.study.iitm.ac.in'
 const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
 
+const highlights = [
+  { icon: 'bi-envelope', text: 'Your @ds.study.iitm.ac.in email' },
+  { icon: 'bi-person-vcard', text: 'Your Student ID card to upload' },
+  { icon: 'bi-clock', text: 'Admins usually review accounts within 48 hours' },
+]
+const steps = ['Account', 'Guidance needs', 'Verify OTP']
+
 const store = usePlatformStore()
 const router = useRouter()
 
 const step = ref(1)
+const showPassword = ref(false)
 const attempted = ref(false)
 const dragging = ref(false)
 const documentError = ref('')
@@ -62,11 +71,16 @@ const stepFields = {
 }
 const show = (field) => attempted.value && errors.value[field]
 
+function setStep(next) {
+  attempted.value = false
+  step.value = next
+  window.scrollTo(0, 0)
+}
+
 function goToStep(next) {
   attempted.value = true
   if (stepFields[step.value].some((f) => errors.value[f])) return
-  attempted.value = false
-  step.value = next
+  setStep(next)
   if (next === 3) {
     resend.start()
     store.toast('Demo mode: any 6 digits will work as the code.')
@@ -108,23 +122,33 @@ function submit() {
 </script>
 
 <template>
-  <div class="auth-card">
-    <h1 v-if="step === 1" class="h4 mb-3">Create your mentee account</h1>
-    <h1 v-else-if="step === 2" class="h4 mb-3">What do you need guidance on?</h1>
-
-    <div class="stepper" aria-label="Registration progress">
-      <span :class="step === 1 ? 'current' : 'done'"><template v-if="step > 1">&#10003;</template><template v-else>1</template> Account</span>
-      <span :class="step === 2 ? 'current' : step > 2 ? 'done' : ''"><template v-if="step > 2">&#10003;</template><template v-else>2</template> Guidance needs</span>
-      <span :class="step === 3 ? 'current' : ''">3 Verify OTP</span>
-    </div>
+  <AuthSplit title="Get guidance from alumni who've been there." :items="highlights" :form-width="540">
+    <ol class="reg-steps" aria-label="Registration progress">
+      <li
+        v-for="(label, index) in steps"
+        :key="label"
+        :class="{ current: step === index + 1, done: step > index + 1 }"
+        :aria-current="step === index + 1 ? 'step' : undefined"
+      >
+        <span class="reg-step-mark">
+          <i v-if="step > index + 1" class="bi bi-check-lg" aria-hidden="true"></i>
+          <template v-else>{{ index + 1 }}</template>
+        </span>
+        <span class="reg-step-label">{{ label }}</span>
+      </li>
+    </ol>
 
     <!-- Step 1: account -->
     <form v-if="step === 1" novalidate @submit.prevent="goToStep(2)">
+      <h1 class="auth-title">Create your mentee account</h1>
+      <p class="text-secondary mb-4">Start with your institute details. You'll tell us what you need guidance on next.</p>
+
       <div class="mb-3">
         <label class="form-label" for="email">Institute email</label>
         <div class="input-group has-validation">
-          <input id="email" v-model="form.emailLocal" class="form-control" :class="{ 'is-invalid': show('emailLocal') }" placeholder="21f1000123" autocomplete="username" />
-          <span class="input-group-text fw-semibold">{{ EMAIL_DOMAIN }}</span>
+          <span class="input-group-text bg-white d-none d-sm-flex"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+          <input id="email" v-model="form.emailLocal" class="form-control" :class="{ 'is-invalid': show('emailLocal') }" placeholder="e.g. 21f1000123" autocomplete="username" />
+          <span class="input-group-text">{{ EMAIL_DOMAIN }}</span>
           <div class="invalid-feedback">{{ errors.emailLocal }}</div>
         </div>
         <div class="field-hint">Only @ds.study.iitm.ac.in addresses can register.</div>
@@ -142,12 +166,18 @@ function submit() {
         </div>
         <div class="col-sm-6">
           <label class="form-label" for="password">Password</label>
-          <input id="password" v-model="form.password" type="password" class="form-control" :class="{ 'is-invalid': show('password') }" autocomplete="new-password" />
-          <div class="invalid-feedback">{{ errors.password }}</div>
+          <div class="input-group has-validation">
+            <input id="password" v-model="form.password" :type="showPassword ? 'text' : 'password'" class="form-control" :class="{ 'is-invalid': show('password') }" autocomplete="new-password" aria-describedby="password-hint" />
+            <button type="button" class="btn btn-neutral" :aria-label="showPassword ? 'Hide passwords' : 'Show passwords'" @click="showPassword = !showPassword">
+              <i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+            </button>
+            <div class="invalid-feedback">{{ errors.password }}</div>
+          </div>
+          <div v-if="!show('password')" id="password-hint" class="field-hint">At least 8 characters.</div>
         </div>
         <div class="col-sm-6">
           <label class="form-label" for="confirm">Confirm password</label>
-          <input id="confirm" v-model="form.confirm" type="password" class="form-control" :class="{ 'is-invalid': show('confirm') }" autocomplete="new-password" />
+          <input id="confirm" v-model="form.confirm" :type="showPassword ? 'text' : 'password'" class="form-control" :class="{ 'is-invalid': show('confirm') }" autocomplete="new-password" />
           <div class="invalid-feedback">{{ errors.confirm }}</div>
         </div>
       </div>
@@ -169,19 +199,33 @@ function submit() {
           @drop.prevent="onDrop"
         >
           <input id="document" type="file" class="visually-hidden" accept=".pdf,.jpg,.jpeg,.png" @change="pickFile($event.target.files[0])" />
-          <template v-if="form.document"><i class="bi bi-file-earmark-check text-success" aria-hidden="true"></i> {{ form.document }} (click to replace)</template>
-          <template v-else>Drag and drop your Student ID card here, or browse (PDF, JPG, PNG, max 5 MB)</template>
+          <template v-if="form.document">
+            <i class="bi bi-file-earmark-check fs-4 text-success d-block" aria-hidden="true"></i>
+            <span class="fw-semibold">{{ form.document }}</span>
+            <span class="d-block small text-secondary">Click to replace</span>
+          </template>
+          <template v-else>
+            <i class="bi bi-cloud-arrow-up fs-4 d-block" aria-hidden="true"></i>
+            <span class="fw-semibold">Drag and drop your Student ID card here, or browse</span>
+            <span class="d-block small text-secondary">PDF, JPG or PNG, max 5 MB</span>
+          </template>
         </label>
         <div v-if="documentError || show('document')" class="text-danger small mt-1">{{ documentError || errors.document }}</div>
       </div>
       <button type="submit" class="btn btn-primary btn-lg w-100">Continue to guidance needs</button>
-      <p class="text-center small mt-3 mb-0">
-        Are you an alumnus? <RouterLink to="/register/mentor">Join as a mentor</RouterLink>
+      <p class="text-center mt-4 mb-0">
+        Already have an account? <RouterLink to="/login">Log in</RouterLink>
+      </p>
+      <p class="text-center small mt-2 mb-0">
+        IITM BS graduate? <RouterLink to="/register/mentor">Join as a mentor</RouterLink>
       </p>
     </form>
 
     <!-- Step 2: guidance needs -->
     <form v-else-if="step === 2" novalidate @submit.prevent="goToStep(3)">
+      <h1 class="auth-title">What do you need guidance on?</h1>
+      <p class="text-secondary mb-4">This shapes the mentors we recommend. You can change it later in your profile.</p>
+
       <div class="mb-3">
         <label class="form-label" for="primary">Primary category</label>
         <select id="primary" v-model="form.primary" class="form-select" :class="{ 'is-invalid': show('primary') }">
@@ -209,7 +253,7 @@ function submit() {
           <textarea
             id="requirement"
             v-model="form.other_description"
-            rows="6"
+            rows="5"
             class="form-control"
             :class="{ 'is-invalid': show('other_description') }"
             :maxlength="REQUIREMENT_LIMIT"
@@ -220,28 +264,44 @@ function submit() {
         </div>
       </template>
 
-      <div class="row g-3 mt-2">
-        <div class="col-4"><button type="button" class="btn btn-neutral btn-lg w-100" @click="step = 1; attempted = false">Back</button></div>
-        <div class="col-8"><button type="submit" class="btn btn-primary btn-lg w-100">Continue to verification</button></div>
+      <div class="d-flex gap-2 mt-4">
+        <button type="button" class="btn btn-neutral btn-lg" @click="setStep(1)">Back</button>
+        <button type="submit" class="btn btn-primary btn-lg flex-grow-1">Continue to verification</button>
       </div>
     </form>
 
     <!-- Step 3: OTP -->
-    <form v-else class="text-center py-2" novalidate @submit.prevent="submit">
-      <h1 class="h4">Verify your institute email</h1>
-      <p class="text-secondary">We sent a 6-digit code to {{ email }}</p>
-      <div class="d-flex justify-content-center mb-3">
-        <OtpInput v-model="otp" :invalid="attempted && otp.length !== 6" />
-      </div>
-      <div v-if="attempted && otp.length !== 6" class="text-danger small mb-2">Enter all 6 digits.</div>
-      <p class="small text-secondary">
+    <form v-else novalidate @submit.prevent="submit">
+      <h1 class="auth-title">Verify your institute email</h1>
+      <p class="text-secondary mb-4">We sent a 6-digit code to <strong class="text-break">{{ email }}</strong></p>
+
+      <label class="form-label">Enter 6-digit code</label>
+      <OtpInput v-model="otp" :invalid="attempted && otp.length !== 6" />
+      <div v-if="attempted && otp.length !== 6" class="text-danger small mt-2">Enter all 6 digits.</div>
+      <p class="small text-secondary mt-2 mb-4">
         <template v-if="resend.running.value">Didn't get it? Resend OTP in {{ resend.label.value }}</template>
         <a v-else href="#" @click.prevent="resend.start()">Resend OTP</a>
       </p>
-      <div class="d-flex justify-content-center gap-2">
-        <button type="button" class="btn btn-neutral btn-lg" @click="step = 2; attempted = false">Back</button>
-        <button type="submit" class="btn btn-primary btn-lg px-5">Verify and submit for review</button>
+
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-neutral btn-lg" @click="setStep(2)">Back</button>
+        <button type="submit" class="btn btn-primary btn-lg flex-grow-1">Verify and submit for review</button>
       </div>
     </form>
-  </div>
+  </AuthSplit>
 </template>
+
+<style scoped>
+.auth-title { font-size: 1.7rem; font-weight: 700; margin-bottom: 0.4rem; }
+
+.reg-steps { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; padding: 0; margin: 0 0 2rem; }
+.reg-steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; font-size: 0.8rem; color: #555; }
+/* The line joining each step to the one before it. */
+.reg-steps li + li::before { content: ''; position: absolute; top: 0.9rem; right: calc(50% + 1.1rem); left: calc(-50% + 1.1rem); height: 2px; background: var(--line); }
+.reg-steps li.done + li::before { background: var(--success-line); }
+.reg-step-mark { display: inline-flex; align-items: center; justify-content: center; width: 1.8rem; height: 1.8rem; border: 2px solid var(--line-strong); border-radius: 50%; background: #fff; font-weight: 700; }
+.reg-steps .current { color: var(--brand); font-weight: 600; }
+.reg-steps .current .reg-step-mark { background: var(--brand); border-color: var(--brand); color: #fff; }
+.reg-steps .done { color: var(--success-ink); font-weight: 600; }
+.reg-steps .done .reg-step-mark { background: var(--success-tint); border-color: var(--success-line); }
+</style>

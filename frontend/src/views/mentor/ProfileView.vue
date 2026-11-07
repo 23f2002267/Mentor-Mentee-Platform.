@@ -48,7 +48,6 @@ function save() {
 
 <template>
   <form style="max-width: 860px" novalidate @submit.prevent="save">
-    <h1 class="page-title">My profile</h1>
     <div class="row g-4 mb-3">
       <div class="col-md-5">
         <ProfilePhotoCard
