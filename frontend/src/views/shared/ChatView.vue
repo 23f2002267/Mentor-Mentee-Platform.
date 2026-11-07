@@ -90,7 +90,7 @@ function openConversation(conversation) {
 .chat-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  height: calc(100vh - 61px - 4.5rem);
+  height: calc(100vh - 61px - 2.5rem);
   min-height: 460px;
   border: 1px solid var(--line);
   border-radius: 0.75rem;

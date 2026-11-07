@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppBrand from '@/components/AppBrand.vue'
 import ChatWidget from '@/components/chat/ChatWidget.vue'
@@ -56,6 +56,8 @@ const navItems = computed(() => {
   ]
 })
 
+const sidebarCollapsed = ref(false)
+
 function logout() {
   store.logout()
   router.push('/')
@@ -83,10 +85,20 @@ function logout() {
     </header>
 
     <div class="app-shell">
-      <nav v-if="!route.meta.hideSidebar" class="app-sidebar" aria-label="Main">
-        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to">
+      <nav v-if="!route.meta.hideSidebar" class="app-sidebar" :class="{ collapsed: sidebarCollapsed }" aria-label="Main">
+        <button
+          type="button"
+          class="sidebar-toggle"
+          :aria-expanded="!sidebarCollapsed"
+          :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+          :title="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+          @click="sidebarCollapsed = !sidebarCollapsed"
+        >
+          <i class="bi" :class="sidebarCollapsed ? 'bi-chevron-double-right' : 'bi-chevron-double-left'" aria-hidden="true"></i>
+        </button>
+        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" :title="sidebarCollapsed ? item.label : undefined">
           <i class="bi" :class="item.icon" aria-hidden="true"></i>
-          {{ item.label }}
+          <span class="nav-label">{{ item.label }}</span>
           <span v-if="item.count" class="nav-count">{{ item.count }}</span>
         </RouterLink>
       </nav>

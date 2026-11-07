@@ -4,7 +4,6 @@ import BaseModal from '@/components/BaseModal.vue'
 import ReasonModal from '@/components/ReasonModal.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
-import { Sentiment } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
 import { shortDate, timeAgo } from '@/utils/format'
 import { levelLabel, primaryNeedLabel, secondaryNeedNames } from '@/utils/profile'
@@ -31,10 +30,19 @@ const mentorships = computed(() =>
   ),
 )
 const counterpart = (m) => store.userById(isMentor.value ? m.mentee_id : m.mentor_id)
-const sessionsOf = (m) =>
-  store.db.sessions
-    .filter((s) => s.mentorship_id === m.id && s.status === 'COMPLETED')
-    .sort((a, b) => new Date(b.scheduled_at) - new Date(a.scheduled_at))
+const meetingCount = (m) => store.db.sessions.filter((s) => s.mentorship_id === m.id && s.status === 'COMPLETED').length
+
+// Written feedback from both sides of this person's mentorships (US-13).
+const feedback = computed(() => store.feedbackForUser(props.userId))
+const feedbackFilter = ref('ALL')
+const filters = computed(() => [
+  { key: 'ALL', label: 'All', count: feedback.value.length },
+  { key: 'MENTEE', label: 'From mentee', count: feedback.value.filter((f) => f.author.role === 'MENTEE').length },
+  { key: 'MENTOR', label: 'From mentor', count: feedback.value.filter((f) => f.author.role === 'MENTOR').length },
+])
+const visibleFeedback = computed(() =>
+  feedbackFilter.value === 'ALL' ? feedback.value : feedback.value.filter((f) => f.author.role === feedbackFilter.value),
+)
 
 const dialog = ref(null) // 'reject' | 'restrict'
 
@@ -60,78 +68,109 @@ const proofHref = (proof) => (proof.startsWith('http') ? proof : `https://${proo
 </script>
 
 <template>
-  <BaseModal :title="title" @close="emit('close')">
-    <div class="d-flex align-items-center gap-3 mb-3">
-      <UserAvatar :user="user" :size="72" />
+  <BaseModal :title="title" :size="isPending ? '' : 'xl'" @close="emit('close')">
+    <div class="details-layout" :class="{ 'two-columns': !isPending }">
       <div>
-        <div class="fw-bold">{{ user.full_name }}</div>
-        <div class="small text-secondary mb-1">{{ joined }}</div>
-        <StatusPill :status="user.status" />
-      </div>
-    </div>
-
-    <template v-if="isMentor">
-      <div class="panel mb-3">
-        <div class="panel-title">Profile</div>
-        <div>Alumni email: {{ user.email }} (OTP verified)</div>
-        <div>Graduation year: {{ user.profile.graduation_year }}</div>
-        <div>Current role: {{ user.profile.current_role }}</div>
-        <div>Years of experience: {{ user.profile.years_experience }}</div>
-      </div>
-      <div class="panel mb-3">
-        <div class="panel-title">Mentoring domains</div>
-        {{ user.profile.domains.join(', ') }}
-      </div>
-      <div class="form-label">Proofs</div>
-      <div class="row g-2 mb-3">
-        <div v-for="proof in user.profile.proofs" :key="proof" class="col-6">
-          <a v-if="isLink(proof)" class="btn btn-neutral fw-normal w-100 text-truncate" :href="proofHref(proof)" target="_blank" rel="noopener noreferrer">{{ proof }}</a>
-          <button v-else type="button" class="btn btn-neutral fw-normal w-100 text-truncate" @click="previewFile">{{ proof }}</button>
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <UserAvatar :user="user" :size="64" />
+          <div>
+            <div class="fw-bold">{{ user.full_name }}</div>
+            <div class="small text-secondary mb-1">{{ joined }}</div>
+            <StatusPill :status="user.status" />
+          </div>
         </div>
-      </div>
-    </template>
 
-    <template v-else>
-      <div class="panel mb-3">
-        <div class="panel-title">Account details</div>
-        <div>Email: {{ user.email }} (OTP verified)</div>
-        <div>Roll number: {{ user.profile.roll_number }}</div>
-        <div>Academic level: {{ levelLabel(user) }}</div>
-      </div>
-      <div class="panel mb-3">
-        <div class="panel-title">Guidance needs</div>
-        <div>Primary: {{ primaryNeedLabel(user) }}</div>
-        <div v-if="secondaryNeedNames(user).length">Secondary: {{ secondaryNeedNames(user).join(', ') }}</div>
-        <div v-if="user.profile.other_description">Requirement: {{ user.profile.other_description }}</div>
-      </div>
-      <div class="form-label">Verification document</div>
-      <div class="d-flex align-items-center gap-3 mb-3">
-        <button type="button" class="btn btn-neutral fw-normal flex-grow-1" @click="previewFile">{{ user.profile.document }}</button>
-        <a href="#" class="small" @click.prevent="previewFile">View file</a>
-      </div>
-    </template>
+        <template v-if="isMentor">
+          <div class="panel mb-3">
+            <div class="panel-title">Profile</div>
+            <div>Alumni email: {{ user.email }} (OTP verified)</div>
+            <div>Graduation year: {{ user.profile.graduation_year }}</div>
+            <div>Current role: {{ user.profile.current_role }}</div>
+            <div>Years of experience: {{ user.profile.years_experience }}</div>
+          </div>
+          <div class="panel mb-3">
+            <div class="panel-title">Mentoring domains</div>
+            {{ user.profile.domains.join(', ') }}
+          </div>
+          <div class="form-label">Proofs</div>
+          <div class="row g-2 mb-3">
+            <div v-for="proof in user.profile.proofs" :key="proof" class="col-6">
+              <a v-if="isLink(proof)" class="btn btn-neutral btn-sm fw-normal w-100 text-truncate" :href="proofHref(proof)" target="_blank" rel="noopener noreferrer">{{ proof }}</a>
+              <button v-else type="button" class="btn btn-neutral btn-sm fw-normal w-100 text-truncate" @click="previewFile">{{ proof }}</button>
+            </div>
+          </div>
+        </template>
 
-    <div v-if="isRestricted && user.review_feedback" class="notice notice-danger small mb-3">
-      <strong>Restricted:</strong> {{ user.review_feedback.feedback }}
-    </div>
+        <template v-else>
+          <div class="panel mb-3">
+            <div class="panel-title">Account details</div>
+            <div class="text-break">Email: {{ user.email }} (OTP verified)</div>
+            <div>Roll number: {{ user.profile.roll_number }}</div>
+            <div>Academic level: {{ levelLabel(user) }}</div>
+          </div>
+          <div class="panel mb-3">
+            <div class="panel-title">Guidance needs</div>
+            <div>Primary: {{ primaryNeedLabel(user) }}</div>
+            <div v-if="secondaryNeedNames(user).length">Secondary: {{ secondaryNeedNames(user).join(', ') }}</div>
+            <div v-if="user.profile.other_description">Requirement: {{ user.profile.other_description }}</div>
+          </div>
+          <div class="form-label">Verification document</div>
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <button type="button" class="btn btn-neutral btn-sm fw-normal flex-grow-1" @click="previewFile">{{ user.profile.document }}</button>
+            <a href="#" class="small" @click.prevent="previewFile">View file</a>
+          </div>
+        </template>
 
-    <!-- Meeting counts and qualitative feedback from both sides (US-13) -->
-    <div v-if="!isPending && mentorships.length" class="mb-1">
-      <div class="form-label">Mentorship and session history</div>
-      <div v-for="m in mentorships" :key="m.id" class="panel mb-2">
-        <div class="panel-title">
-          {{ isMentor ? 'Mentee' : 'Mentor' }}: {{ counterpart(m).full_name }}
-          <span class="fw-normal text-secondary">
-            &middot; {{ m.status === 'ACTIVE' ? 'Active' : 'Ended' }} &middot; {{ sessionsOf(m).length }} meetings
-          </span>
+        <div v-if="isRestricted && user.review_feedback" class="notice notice-danger small mb-3">
+          <strong>Restricted:</strong> {{ user.review_feedback.feedback }}
         </div>
-        <div v-for="s in sessionsOf(m)" :key="s.id" class="small border-top pt-1 mt-1">
-          <strong>{{ s.topic }}</strong> &middot; {{ shortDate(s.scheduled_at) }}
-          <div v-if="s.feedback">Mentee ({{ Sentiment[s.feedback.sentiment] }}): "{{ s.feedback.comment }}"</div>
-          <div v-if="s.mentor_log">Mentor: "{{ s.mentor_log.notes }}"</div>
-          <div v-if="!s.feedback && !s.mentor_log" class="text-secondary">No feedback yet</div>
-        </div>
+
+        <template v-if="!isPending && mentorships.length">
+          <div class="form-label">Mentorships</div>
+          <div v-for="m in mentorships" :key="m.id" class="list-row compact muted mb-2">
+            <span>
+              <strong>{{ isMentor ? 'Mentee' : 'Mentor' }}: {{ counterpart(m).full_name }}</strong>
+              <span class="d-block small text-secondary">{{ m.status === 'ACTIVE' ? 'Active' : 'Ended' }} &middot; {{ meetingCount(m) }} {{ meetingCount(m) === 1 ? 'meeting' : 'meetings' }}</span>
+            </span>
+          </div>
+        </template>
       </div>
+
+      <!-- Feedback from both sides -->
+      <section v-if="!isPending" class="feedback-column" aria-label="Feedback">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h3 class="section-title">Feedback</h3>
+          <div class="d-flex flex-wrap gap-1" role="group" aria-label="Filter feedback">
+            <button
+              v-for="option in filters"
+              :key="option.key"
+              type="button"
+              class="chip feedback-filter"
+              :class="{ active: feedbackFilter === option.key }"
+              :aria-pressed="feedbackFilter === option.key"
+              @click="feedbackFilter = option.key"
+            >
+              {{ option.label }} ({{ option.count }})
+            </button>
+          </div>
+        </div>
+
+        <div class="feedback-list">
+          <article v-for="entry in visibleFeedback" :key="entry.id" class="feedback-entry">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+              <span class="d-flex align-items-center gap-2">
+                <UserAvatar :user="entry.author" :size="28" />
+                <span class="fw-semibold small">{{ entry.author.full_name }}</span>
+                <span class="status-pill pill-neutral feedback-role">{{ entry.author.role === 'MENTOR' ? 'Mentor' : 'Mentee' }}</span>
+              </span>
+              <span class="status-pill feedback-role" :class="entry.pillClass">{{ entry.pillLabel }}</span>
+            </div>
+            <p class="mb-1">"{{ entry.text }}"</p>
+            <div class="small text-secondary">{{ entry.context }} &middot; {{ shortDate(entry.at) }}</div>
+          </article>
+          <p v-if="!visibleFeedback.length" class="panel text-secondary mb-0">No feedback here yet.</p>
+        </div>
+      </section>
     </div>
 
     <template #footer>
@@ -163,3 +202,16 @@ const proofHref = (proof) => (proof.startsWith('http') ? proof : `https://${proo
     />
   </BaseModal>
 </template>
+
+<style scoped>
+.details-layout.two-columns { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.5rem; }
+.feedback-column { min-width: 0; }
+.feedback-filter { padding: 0.05rem 0.6rem; font-size: 0.76rem; }
+.feedback-list { display: grid; gap: 0.5rem; }
+.feedback-entry { padding: 0.65rem 0.8rem; border: 1px solid var(--line); border-radius: 0.6rem; font-size: 0.9rem; }
+.feedback-role { padding: 0 0.5rem; font-size: 0.7rem; }
+
+@media (max-width: 991.98px) {
+  .details-layout.two-columns { grid-template-columns: minmax(0, 1fr); }
+}
+</style>

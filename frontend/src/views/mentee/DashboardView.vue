@@ -89,12 +89,12 @@ function submitEnd({ reason, feedback }) {
 <template>
   <UnderReviewPanel v-if="!verified" />
 
-  <div v-else>
+  <div v-else class="dash-page">
     <!-- Welcome -->
-    <section class="dash-hero maroon-dots mb-3">
+    <section class="dash-hero maroon-dots">
       <div class="flex-grow-1" style="min-width: 0">
         <h1 class="h3 text-white mb-1">Welcome, {{ firstName(me.full_name) }}</h1>
-        <p class="mb-3">{{ levelLabel(me) }} &middot; Roll {{ me.profile.roll_number }}</p>
+        <p class="mb-2">{{ levelLabel(me) }} &middot; Roll {{ me.profile.roll_number }}</p>
         <div class="d-flex flex-wrap gap-2">
           <span v-for="need in needsSummary(me)" :key="need" class="hero-chip">{{ need }}</span>
         </div>
@@ -119,28 +119,26 @@ function submitEnd({ reason, feedback }) {
     <RouterLink
       v-if="endRequest"
       :to="`/mentee/end-mentorship/${endRequest.id}`"
-      class="notice d-block mb-3 text-decoration-none"
+      class="notice py-2 d-block text-decoration-none"
       :class="endRequest.initiated_by === me.id ? 'notice-warning' : 'notice-danger'"
     >
       <template v-if="endRequest.initiated_by === me.id">Your request to end this mentorship is waiting for {{ firstName(mentor.full_name) }}. View request</template>
       <template v-else><strong>{{ mentor.full_name }} wants to end your mentorship.</strong> Please respond.</template>
     </RouterLink>
-    <div v-if="!me.profile.interests.length" class="notice notice-info mb-3">
+    <div v-if="!me.profile.interests.length" class="notice notice-info py-2">
       Add your interests to your <RouterLink to="/mentee/profile">profile</RouterLink> to get better mentor recommendations.
     </div>
 
     <!-- At a glance -->
-    <div class="row row-cols-2 row-cols-lg-4 g-2 mb-4">
-      <div v-for="stat in stats" :key="stat.label" class="col">
-        <RouterLink :to="stat.to" class="stat-tile" :class="{ 'alert-tone': stat.alert }">
-          <i class="bi float-end" :class="stat.icon" aria-hidden="true"></i>
-          <strong>{{ stat.value }}</strong>{{ stat.label }}
-        </RouterLink>
-      </div>
+    <div class="dash-stats">
+      <RouterLink v-for="stat in stats" :key="stat.label" :to="stat.to" class="stat-tile" :class="{ 'alert-tone': stat.alert }">
+        <i class="bi float-end" :class="stat.icon" aria-hidden="true"></i>
+        <strong>{{ stat.value }}</strong>{{ stat.label }}
+      </RouterLink>
     </div>
 
-    <div class="row g-4">
-      <div class="col-lg-7">
+    <div class="dash-body">
+      <div class="dash-col">
         <!-- Matched with a mentor -->
         <section v-if="mentorship">
           <div class="d-flex justify-content-between align-items-center mb-2">
@@ -148,16 +146,16 @@ function submitEnd({ reason, feedback }) {
             <StatusPill status="ACTIVE" />
           </div>
           <article class="panel panel-white mentor-card">
-            <div class="d-flex align-items-center gap-3 mb-3">
-              <UserAvatar :user="mentor" :size="60" />
+            <div class="d-flex align-items-center gap-3 mb-2">
+              <UserAvatar :user="mentor" :size="52" />
               <div class="flex-grow-1" style="min-width: 0">
                 <div class="fw-bold fs-6">{{ mentor.full_name }}</div>
                 <div class="small text-secondary">{{ mentor.profile.current_role }}</div>
                 <div class="small text-secondary">Alma mater: IITM BS, {{ mentor.profile.graduation_year }} &middot; {{ mentor.profile.years_experience }} yrs experience</div>
               </div>
             </div>
-            <p v-if="mentor.profile.about" class="small mb-3">{{ mentor.profile.about }}</p>
-            <div class="d-flex flex-wrap gap-2 mb-3">
+            <p v-if="mentor.profile.about" class="small mb-2">{{ mentor.profile.about }}</p>
+            <div class="d-flex flex-wrap gap-2 mb-2">
               <span v-for="domain in mentor.profile.domains.slice(0, 4)" :key="domain" class="chip">{{ domain }}</span>
             </div>
 
@@ -222,7 +220,7 @@ function submitEnd({ reason, feedback }) {
         </section>
       </div>
 
-      <div class="col-lg-5 d-flex flex-column gap-4">
+      <div class="dash-col has-chat-button">
         <!-- Requests and admin help -->
         <section v-if="!mentorship">
           <h2 class="section-title mb-2">Your requests</h2>
@@ -300,6 +298,6 @@ function submitEnd({ reason, feedback }) {
 </template>
 
 <style scoped>
-.mentor-card { padding: 1.1rem; }
-.contact-box { padding: 0.85rem; border-radius: 0.5rem; background: var(--surface-muted); }
+.mentor-card { padding: 0.85rem 1rem; }
+.contact-box { padding: 0.65rem 0.85rem; border-radius: 0.5rem; background: var(--surface-muted); }
 </style>

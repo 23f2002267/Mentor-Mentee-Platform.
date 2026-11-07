@@ -96,16 +96,19 @@ const tooltipStyle = computed(() => {
         <div v-for="s in series" :key="s.name">{{ s.name }}: {{ s.values[hovered] }}</div>
       </div>
     </div>
-    <table class="visually-hidden">
-      <caption>{{ caption }}</caption>
-      <thead>
-        <tr><th>Week of</th><th v-for="s in series" :key="s.name">{{ s.name }}</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="(label, week) in labels" :key="label">
-          <td>{{ label }}</td><td v-for="s in series" :key="s.name">{{ s.values[week] }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- A table ignores a 1px height, so the wrapper does the clipping. -->
+    <div class="visually-hidden">
+      <table>
+        <caption>{{ caption }}</caption>
+        <thead>
+          <tr><th>Week of</th><th v-for="s in series" :key="s.name">{{ s.name }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="(label, week) in labels" :key="label">
+            <td>{{ label }}</td><td v-for="s in series" :key="s.name">{{ s.values[week] }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </figure>
 </template>

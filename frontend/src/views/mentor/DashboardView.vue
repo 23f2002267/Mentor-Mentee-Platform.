@@ -75,21 +75,24 @@ const schedulingFor = ref(null)
 <template>
   <UnderReviewPanel v-if="!verified" />
 
-  <div v-else>
+  <div v-else class="dash-page">
     <!-- Welcome -->
-    <section class="dash-hero maroon-dots mb-3">
+    <section class="dash-hero maroon-dots">
       <div class="flex-grow-1" style="min-width: 0">
         <h1 class="h3 text-white mb-1">Welcome, {{ firstName(me.full_name) }}</h1>
-        <p class="mb-3">{{ me.profile.current_role }} &middot; Batch of {{ me.profile.graduation_year }}</p>
+        <p class="mb-2">{{ me.profile.current_role }} &middot; Batch of {{ me.profile.graduation_year }}</p>
         <div class="d-flex flex-wrap gap-2">
           <span v-for="domain in me.profile.domains.slice(0, 4)" :key="domain" class="hero-chip">{{ domain }}</span>
         </div>
       </div>
       <div class="hero-card">
         <div class="small fw-semibold">Mentee capacity</div>
-        <div class="fs-4 fw-bold lh-sm">{{ activeMentorships.length }} of {{ me.profile.capacity }}</div>
+        <div class="d-flex align-items-baseline gap-2">
+          <span class="fs-5 fw-bold lh-sm">{{ activeMentorships.length }} of {{ me.profile.capacity }}</span>
+          <span class="small text-secondary">{{ hasCapacity ? 'room for more' : 'at capacity' }}</span>
+        </div>
         <div
-          class="progress mt-2"
+          class="progress mt-1"
           role="progressbar"
           aria-label="Mentee slots in use"
           :aria-valuenow="activeMentorships.length"
@@ -99,13 +102,12 @@ const schedulingFor = ref(null)
         >
           <div class="progress-bar" :style="{ width: `${capacityPercent}%`, background: 'var(--brand)' }"></div>
         </div>
-        <div class="small text-secondary mt-1">{{ hasCapacity ? 'You can take a new mentee' : 'You are at capacity' }}</div>
       </div>
     </section>
 
     <!-- Things that need a response -->
-    <div v-if="showCapacityBanner || endRequests.length" class="d-grid gap-2 mb-3">
-      <div v-if="showCapacityBanner" class="notice notice-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div v-if="showCapacityBanner || endRequests.length" class="d-grid gap-2">
+      <div v-if="showCapacityBanner" class="notice notice-warning py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <strong>Can you take another mentee? (Admin)</strong>
         <div class="d-flex gap-2">
           <button type="button" class="btn btn-primary btn-sm px-3" @click="store.optInForCapacity(me.id)">Opt-in</button>
@@ -116,7 +118,7 @@ const schedulingFor = ref(null)
         v-for="{ mentorship, request } in endRequests"
         :key="request.id"
         :to="`/mentor/end-mentorship/${request.id}`"
-        class="notice d-block text-decoration-none"
+        class="notice py-2 d-block text-decoration-none"
         :class="request.initiated_by === me.id ? 'notice-warning' : 'notice-danger'"
       >
         <template v-if="request.initiated_by === me.id">Your end request is waiting for {{ firstName(menteeOf(mentorship).full_name) }}. View request</template>
@@ -125,31 +127,29 @@ const schedulingFor = ref(null)
     </div>
 
     <!-- At a glance -->
-    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 mb-4">
-      <div v-for="stat in stats" :key="stat.label" class="col">
-        <component :is="stat.to ? 'RouterLink' : 'div'" :to="stat.to" class="stat-tile" :class="{ 'alert-tone': stat.alert }">
-          <i class="bi float-end" :class="stat.icon" aria-hidden="true"></i>
-          <strong>{{ stat.value }}</strong>{{ stat.label }}
-        </component>
-      </div>
+    <div class="dash-stats">
+      <component :is="stat.to ? 'RouterLink' : 'div'" v-for="stat in stats" :key="stat.label" :to="stat.to" class="stat-tile" :class="{ 'alert-tone': stat.alert }">
+        <i class="bi float-end" :class="stat.icon" aria-hidden="true"></i>
+        <strong>{{ stat.value }}</strong>{{ stat.label }}
+      </component>
     </div>
 
-    <div class="row g-4 mb-4">
-      <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="dash-body">
+      <div class="dash-col">
         <!-- Active mentees -->
         <section>
           <h2 class="section-title mb-2">{{ activeMentorships.length > 1 ? 'Active mentees' : 'Active mentee' }}</h2>
           <div class="d-grid gap-3">
             <article v-for="mentorship in activeMentorships" :key="mentorship.id" class="panel panel-white mentee-card">
-              <div class="d-flex align-items-center gap-3 mb-3">
-                <UserAvatar :user="menteeOf(mentorship)" :size="56" />
+              <div class="d-flex align-items-center gap-3 mb-2">
+                <UserAvatar :user="menteeOf(mentorship)" :size="48" />
                 <div class="flex-grow-1" style="min-width: 0">
                   <div class="fw-bold fs-6">{{ menteeOf(mentorship).full_name }}</div>
                   <div class="small text-secondary">{{ levelLabel(menteeOf(mentorship)) }} &middot; Roll {{ menteeOf(mentorship).profile.roll_number }}</div>
                   <div class="small text-secondary">Mentoring since {{ shortDate(mentorship.started_at) }}</div>
                 </div>
               </div>
-              <div class="d-flex flex-wrap gap-2 mb-3">
+              <div class="d-flex flex-wrap gap-2 mb-2">
                 <span v-for="need in needsSummary(menteeOf(mentorship))" :key="need" class="chip">{{ need }}</span>
               </div>
               <dl class="fact-grid mentee-facts">
@@ -184,9 +184,9 @@ const schedulingFor = ref(null)
                 </button>
               </div>
             </article>
-            <div v-if="!activeMentorships.length" class="panel panel-dashed text-center py-4">
-              <i class="bi bi-person-plus fs-4" aria-hidden="true"></i>
-              <div class="mt-1">You don't have an active mentee yet. Accept a request to get started.</div>
+            <div v-if="!activeMentorships.length" class="panel panel-dashed text-center">
+              <i class="bi bi-person-plus" aria-hidden="true"></i>
+              You don't have an active mentee yet. Accept a request to get started.
             </div>
           </div>
         </section>
@@ -221,9 +221,18 @@ const schedulingFor = ref(null)
             <div v-if="!requests.length" class="panel text-secondary">No requests right now. Mentees who pick you will appear here.</div>
           </div>
         </section>
+
+        <section class="panel panel-white py-2 px-3">
+          <WeekChart
+            caption="Sessions per week"
+            :labels="chart.labels"
+            :series="[{ name: 'Sessions', color: '#A31D33', values: chart.counts }]"
+            :height="92"
+          />
+        </section>
       </div>
 
-      <div class="col-lg-5 d-flex flex-column gap-4">
+      <div class="dash-col has-chat-button">
         <!-- Upcoming sessions -->
         <section>
           <div class="d-flex justify-content-between align-items-baseline mb-2">
@@ -261,22 +270,14 @@ const schedulingFor = ref(null)
       </div>
     </div>
 
-    <section class="panel panel-white p-3">
-      <WeekChart
-        caption="Sessions per week"
-        :labels="chart.labels"
-        :series="[{ name: 'Sessions', color: '#A31D33', values: chart.counts }]"
-      />
-    </section>
-
     <EndMentorshipModal v-if="endingFor" @close="endingFor = null" @submit="submitEnd" />
     <CreateSessionModal v-if="schedulingFor" :mentorship-id="schedulingFor.id" @close="schedulingFor = null" />
   </div>
 </template>
 
 <style scoped>
-.mentee-card { padding: 1.1rem; }
-.mentee-facts { grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr) minmax(0, 1fr); margin: 0 0 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mentee-card { padding: 0.85rem 1rem; }
+.mentee-facts { grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr) minmax(0, 1fr); margin: 0 0 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 
 @media (max-width: 575.98px) {
   .mentee-facts { grid-template-columns: minmax(0, 1fr); }

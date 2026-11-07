@@ -1,7 +1,7 @@
 import { computed, reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { createSeed } from '@/data/seed'
-import { DomainToTags, END_CONFIRM_DAYS, Role } from '@/constants/enums'
+import { DomainToTags, EndReason, END_CONFIRM_DAYS, MentorLogCategory, Role, Sentiment } from '@/constants/enums'
 import { firstName } from '@/utils/format'
 
 const DAY = 86400000
@@ -128,6 +128,64 @@ export const usePlatformStore = defineStore('platform', () => {
       new Date(start.getTime() + i * 7 * DAY).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
     )
     return { labels, counts }
+  }
+
+  // Written feedback from both sides of a person's mentorships, newest first, for the admin view.
+  function feedbackForUser(userId) {
+    const sentimentPill = { POSITIVE: 'pill-success', NEUTRAL: 'pill-warning', NEGATIVE: 'pill-danger' }
+    const logPill = { POSITIVE: 'pill-success', NEEDS_ATTENTION: 'pill-danger', PROGRESS: 'pill-neutral' }
+    const entries = []
+    db.mentorships
+      .filter((m) => (m.mentee_id === userId || m.mentor_id === userId) && ['ACTIVE', 'ENDED'].includes(m.status))
+      .forEach((m) => {
+        const mentee = userById(m.mentee_id)
+        const mentor = userById(m.mentor_id)
+        db.sessions
+          .filter((s) => s.mentorship_id === m.id)
+          .forEach((s) => {
+            if (s.feedback) {
+              entries.push({
+                id: `${s.id}-feedback`, author: mentee, text: s.feedback.comment, at: s.feedback.submitted_at,
+                context: `Session feedback on ${s.topic}`,
+                pillLabel: Sentiment[s.feedback.sentiment], pillClass: sentimentPill[s.feedback.sentiment],
+              })
+            }
+            if (s.mentor_log) {
+              entries.push({
+                id: `${s.id}-log`, author: mentor, text: s.mentor_log.notes, at: s.mentor_log.submitted_at,
+                context: `Meeting log for ${s.topic}`,
+                pillLabel: MentorLogCategory[s.mentor_log.category].label, pillClass: logPill[s.mentor_log.category],
+              })
+            }
+          })
+        db.end_requests
+          .filter((r) => r.mentorship_id === m.id)
+          .forEach((r) => {
+            const initiator = userById(r.initiated_by)
+            entries.push({
+              id: `${r.id}-exit`, author: initiator, text: r.exit_feedback, at: r.requested_at,
+              context: 'Request to end mentorship',
+              pillLabel: EndReason[r.reason], pillClass: 'pill-warning',
+            })
+            if (r.response_feedback) {
+              entries.push({
+                id: `${r.id}-response`, author: initiator.id === mentee.id ? mentor : mentee, text: r.response_feedback,
+                at: r.confirmed_at ?? r.requested_at, context: 'Response to end request',
+                pillLabel: r.status === 'DISPUTED' ? 'Disputed' : 'Confirmed',
+                pillClass: r.status === 'DISPUTED' ? 'pill-danger' : 'pill-success',
+              })
+            }
+          })
+        db.escalations
+          .filter((e) => e.mentorship_id === m.id && e.message && !db.end_requests.some((r) => r.mentorship_id === m.id && [r.exit_feedback, r.response_feedback].includes(e.message)))
+          .forEach((e) => {
+            entries.push({
+              id: `${e.id}-escalation`, author: userById(e.author_id), text: e.message, at: e.created_at,
+              context: 'Message to admin', pillLabel: e.wants || 'Conflict', pillClass: 'pill-danger',
+            })
+          })
+      })
+    return entries.sort((a, b) => new Date(b.at) - new Date(a.at))
   }
 
   // ---------- Auth ----------
@@ -614,7 +672,7 @@ export const usePlatformStore = defineStore('platform', () => {
     activeMentorshipForMentee, activeMentorshipsForMentor, requestsForMentor, openRequestsForMentee, openStalledForMentee,
     hasCapacity, availableMentors, sessionsForMentee, sessionsForMentor, upcomingOf, historyOf,
     sessionMentee, sessionMentor, pendingEndRequest, openEscalations, notificationsFor, markNotificationsRead,
-    matchPercent, recommendedMentors, weeklyCounts,
+    matchPercent, recommendedMentors, weeklyCounts, feedbackForUser,
     homeRoute, login, logout, emailTaken, registerMentee, nextAlumniInvite, applyAsMentor, updateProfile, resubmitForReview,
     approveUser, rejectUser, restrictUser, liftRestriction, assignMentorManually, resolveConflict, rejectEscalation,
     requestMentor, withdrawRequest, askAdminForMentor, submitSessionFeedback,
