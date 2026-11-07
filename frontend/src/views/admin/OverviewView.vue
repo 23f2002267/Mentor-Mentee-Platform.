@@ -159,7 +159,7 @@ const escalationFor = ref(null)
                   </td>
                   <td class="d-none d-xxl-table-cell text-nowrap">{{ timeAgo(user.created_at) }}</td>
                   <td class="text-end">
-                    <button type="button" class="btn btn-neutral btn-sm text-nowrap" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View details</button>
+                    <button type="button" class="btn btn-neutral btn-sm text-nowrap" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View<span class="d-none d-sm-inline"> details</span></button>
                   </td>
                 </tr>
               </tbody>
@@ -195,7 +195,7 @@ const escalationFor = ref(null)
                   </td>
                   <td class="d-none d-xxl-table-cell text-nowrap">{{ timeAgo(user.created_at) }}</td>
                   <td class="text-end">
-                    <button type="button" class="btn btn-neutral btn-sm text-nowrap" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View details</button>
+                    <button type="button" class="btn btn-neutral btn-sm text-nowrap" :aria-label="`View details for ${user.full_name}`" @click.stop="detailsFor = user.id">View<span class="d-none d-sm-inline"> details</span></button>
                   </td>
                 </tr>
               </tbody>

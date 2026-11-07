@@ -213,5 +213,6 @@ const proofHref = (proof) => (proof.startsWith('http') ? proof : `https://${proo
 
 @media (max-width: 991.98px) {
   .details-layout.two-columns { grid-template-columns: minmax(0, 1fr); }
+  .feedback-filter { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
 }
 </style>

@@ -119,7 +119,7 @@ const faqs = [
     <!-- Hero -->
     <section id="about" class="hero">
       <div class="container landing-container">
-        <div class="row align-items-center g-4 g-lg-5">
+        <div class="row align-items-center g-4">
           <div class="col-lg-7">
             <p class="eyebrow">For the IITM BS community</p>
             <h1 class="hero-title">Mentorship from IITM BS alumni who've been there</h1>
