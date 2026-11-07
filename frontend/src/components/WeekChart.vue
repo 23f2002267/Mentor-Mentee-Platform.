@@ -59,7 +59,13 @@ const tooltipStyle = computed(() => {
   if (hovered.value === null) return {}
   const center = PAD.left + bandW.value * (hovered.value + 0.5)
   const highest = Math.max(...props.series.map((s) => s.values[hovered.value]))
-  return { left: `${(center / W.value) * 100}%`, top: `${(y(highest) / H.value) * 100}%` }
+  // Tall bars would push the tooltip out of the top of the chart, so it stops at the chart's edge.
+  const tooltipHeight = 28 + 18 * props.series.length
+  const halfWidth = 70
+  return {
+    left: `${Math.min(W.value - halfWidth, Math.max(halfWidth, center))}px`,
+    top: `${Math.max(tooltipHeight, y(highest))}px`,
+  }
 })
 </script>
 

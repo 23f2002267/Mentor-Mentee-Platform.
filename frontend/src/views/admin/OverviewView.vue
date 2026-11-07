@@ -193,7 +193,7 @@ const escalationFor = ref(null)
 
 <style scoped>
 .admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-.admin-chart { position: relative; min-width: 0; padding: 0.6rem 0.9rem; overflow: hidden; }
+.admin-chart { position: relative; min-width: 0; padding: 0.6rem 0.9rem; }
 .table-pill { padding: 0 0.45rem; font-size: 0.7rem; }
 
 /* Tablets: charts on top, then an even two-column grid. */

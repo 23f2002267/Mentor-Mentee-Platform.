@@ -30,7 +30,7 @@ const arcs = computed(() => {
       const end = start + sweep
       const path = `M${CENTER} ${CENTER}L${point(start)}A${RADIUS} ${RADIUS} 0 ${sweep > 180 ? 1 : 0} 1 ${point(end)}Z`
       start = end
-      return { ...slice, path, whole: sweep >= 360 }
+      return { ...slice, path, whole: sweep >= 360, midAngle: end - sweep / 2 }
     })
 })
 
@@ -38,6 +38,18 @@ const summary = computed(() =>
   props.slices.map((slice) => `${slice.label}: ${slice.value} (${percent(slice.value)}%)`).join(', '),
 )
 const hoveredSlice = computed(() => (hovered.value === null ? null : props.slices[hovered.value]))
+
+// Starts at the middle of the hovered slice and runs to the right, so it stays inside the panel.
+const tooltipStyle = computed(() => {
+  const arc = arcs.value.find((item) => item.index === hovered.value)
+  if (!arc) return {}
+  const radians = ((arc.midAngle - 90) * Math.PI) / 180
+  const distance = arc.whole ? 0 : RADIUS * 0.55
+  return {
+    left: `${CENTER + distance * Math.cos(radians)}%`,
+    top: `${CENTER + distance * Math.sin(radians)}%`,
+  }
+})
 </script>
 
 <template>
@@ -70,7 +82,7 @@ const hoveredSlice = computed(() => (hovered.value === null ? null : props.slice
             />
           </template>
         </svg>
-        <div v-if="hoveredSlice" class="chart-tooltip pie-tooltip">
+        <div v-if="hoveredSlice" class="chart-tooltip pie-tooltip" :style="tooltipStyle">
           <div class="fw-semibold">{{ hoveredSlice.label }}</div>
           <div>{{ hoveredSlice.value }} {{ unit }} ({{ percent(hoveredSlice.value) }}%)</div>
         </div>
@@ -97,7 +109,7 @@ const hoveredSlice = computed(() => (hovered.value === null ? null : props.slice
 .pie-layout { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; gap: 1rem; }
 .pie-wrap { position: relative; flex: 0 0 clamp(110px, 44%, 240px); height: 100%; display: flex; align-items: center; }
 .pie-wrap svg { max-height: 100%; }
-.pie-tooltip { top: 0; left: 50%; }
+.pie-tooltip { transform: translateY(-50%); }
 .pie-legend { flex: 1 1 0; min-width: 0; list-style: none; padding: 0; margin: 0; font-size: 0.8rem; }
 .pie-legend li { display: flex; align-items: center; gap: 0.1rem; padding: 0.15rem 0; transition: opacity 0.12s; }
 .pie-legend li.dimmed { opacity: 0.5; }
