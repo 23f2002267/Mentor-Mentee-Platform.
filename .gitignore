@@ -1,0 +1,6 @@
+# Local tool settings (Claude Code launch entries with machine-specific paths)
+.claude/
+
+# OS clutter
+.DS_Store
+Thumbs.db

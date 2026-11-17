@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environment
+.venv/
+
+# Local settings and secrets
+.env
+
+# Uploaded files (verification documents, photos) and emails saved by the console email backend
+uploads/
+outbox/
+
+# Local PostgreSQL: binaries, data, logs and the generated superuser password
+.postgres/
