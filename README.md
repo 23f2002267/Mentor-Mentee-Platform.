@@ -156,7 +156,7 @@ These still need confirming with programme stakeholders. "Current UI" describes 
 | Name | Role |
 | --- | --- |
 | Prashant Ranjan | Scrum Master, Backend Developer |
-| Shahil Arya | Code Reviewer, Frontend Developer |
+| Shahil Arya | Code Tester, Frontend Developer |
 | Abhi Jain | Product Manager, Frontend Developer |
 | Achal | Backend Developer, Code Reviewer |
 | Om Satyajyoti Pattanayak | Code Reviewer, Tester |
