@@ -1,0 +1,3667 @@
+openapi: 3.1.0
+info:
+  title: Mentoring Platform API
+  description: 'Backend for the IITM BS Student Mentoring and Career Support Platform
+    (Team Neural_Space, SE-SEP2026-Team-012). Every error uses the same shape: `{"error":
+    {"code", "message", "details"}}`.'
+  version: 0.1.0
+paths:
+  /api/health:
+    get:
+      tags:
+      - Health
+      summary: Check that the API is running
+      description: Always answers while the API is up. `database` says whether a test
+        query succeeded.
+      operationId: health_api_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthOut'
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: &id001
+                $ref: '#/components/schemas/ErrorOut'
+  /api/auth/register/mentee:
+    post:
+      tags:
+      - Auth
+      summary: Register as a mentee
+      description: 'Step 1 of mentee sign-up: saves the details as a PENDING_OTP account
+        and emails a 6-digit code.
+
+
+        Sent as multipart form data, because it includes the student ID file. Signing
+        up again with the same
+
+        email before verifying replaces the earlier attempt; within 30 seconds of
+        the last code, that code stays
+
+        valid and no new email is sent. Limited to 20 sign-ups per address per 10
+        minutes.'
+      operationId: register_mentee_api_auth_register_mentee_post
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_register_mentee_api_auth_register_mentee_post'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeSentOut'
+        '409':
+          description: 'Conflict. Codes: `EMAIL_TAKEN`, `ROLL_NUMBER_TAKEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `NAME_REQUIRED`,
+            `ROLL_NUMBER_REQUIRED`, `INVALID_EMAIL`, `INVALID_CATEGORY`, `SECONDARY_REQUIRED`,
+            `DESCRIPTION_REQUIRED`, `INVALID_FILE`, `INVALID_FILE_TYPE`, `FILE_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: 'Too Many Requests. Codes: `RATE_LIMITED`, `OTP_RESEND_TOO_SOON`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/register/mentee/verify:
+    post:
+      tags:
+      - Auth
+      summary: Verify a mentee's email code
+      description: 'Step 2 of mentee sign-up: checks the code, sends the account for
+        admin review and logs the mentee in.'
+      operationId: verify_mentee_api_auth_register_mentee_verify_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyCodeIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenOut'
+        '400':
+          description: 'Bad Request. Codes: `NO_PENDING_REGISTRATION`, `OTP_INVALID`,
+            `OTP_NOT_FOUND`, `OTP_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: 'Too Many Requests. Codes: `RATE_LIMITED`, `OTP_TOO_MANY_ATTEMPTS`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/otp/resend:
+    post:
+      tags:
+      - Auth
+      summary: Send a new email code
+      description: For any sign-up still waiting for its code. Allowed once every
+        30 seconds; the new code replaces the old one.
+      operationId: resend_code_api_auth_otp_resend_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeSentOut'
+        '400':
+          description: 'Bad Request. Codes: `NO_PENDING_REGISTRATION`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: 'Too Many Requests. Codes: `RATE_LIMITED`, `OTP_RESEND_TOO_SOON`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/register/mentor/send-otp:
+    post:
+      tags:
+      - Auth
+      summary: Email a mentor their code
+      description: 'Step 1 of mentor sign-up, for the "Send OTP" button: creates the
+        account as PENDING_OTP and emails a code.'
+      operationId: send_mentor_code_api_auth_register_mentor_send_otp_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeSentOut'
+        '409':
+          description: 'Conflict. Codes: `EMAIL_TAKEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: 'Too Many Requests. Codes: `RATE_LIMITED`, `OTP_RESEND_TOO_SOON`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/register/mentor:
+    post:
+      tags:
+      - Auth
+      summary: Complete mentor sign-up
+      description: 'Step 2 of mentor sign-up: checks the code, saves the profile,
+        sends it for admin review and logs the mentor in.
+
+
+        Without a password, a temporary one is emailed and the account must change
+        it (D-02).'
+      operationId: register_mentor_api_auth_register_mentor_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MentorRegistrationIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenOut'
+        '400':
+          description: 'Bad Request. Codes: `NO_PENDING_REGISTRATION`, `OTP_INVALID`,
+            `OTP_NOT_FOUND`, `OTP_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `INVALID_DOMAIN`,
+            `INVALID_INDUSTRY`, `INVALID_TAG`.'
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: 'Too Many Requests. Codes: `RATE_LIMITED`, `OTP_TOO_MANY_ATTEMPTS`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Log in
+      description: One login for mentees, mentors and admins. Restricted accounts
+        are refused with the admin's reason.
+      operationId: login_api_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenOut'
+        '401':
+          description: 'Unauthorized. Codes: `INVALID_CREDENTIALS`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: 'Too Many Requests. Codes: `RATE_LIMITED`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Log out
+      description: 'Tokens aren''t stored on the server, so logging out means the
+        frontend forgets its token.
+
+        Changing the password ends every session at once.'
+      operationId: logout_api_auth_logout_post
+      responses:
+        '204':
+          description: Successful Response
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/me:
+    get:
+      tags:
+      - Auth
+      summary: The logged-in user
+      operationId: me_api_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/auth/change-password:
+    post:
+      tags:
+      - Auth
+      summary: Change password
+      description: 'Returns a new token: the old ones stop working once the password
+        changes.'
+      operationId: change_password_api_auth_change_password_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenOut'
+        '400':
+          description: 'Bad Request. Codes: `WRONG_PASSWORD`.'
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: 'Too Many Requests. Codes: `RATE_LIMITED`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/me/profile:
+    patch:
+      tags:
+      - Profile
+      summary: Edit my profile
+      description: Allowed while the account is under review or rejected too. Email,
+        roll number and graduation year can't change.
+      operationId: update_profile_api_me_profile_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '400':
+          description: 'Bad Request. Codes: `NO_PROFILE`.'
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `DUPLICATE_NEED`,
+            `ONE_PRIMARY_NEED`, `INVALID_CATEGORY`, `INVALID_DOMAIN`, `INVALID_INDUSTRY`,
+            `INVALID_TAG`, `INVALID_PHOTO`, `PHOTO_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/me/resubmit:
+    post:
+      tags:
+      - Profile
+      summary: Send a rejected registration for review again
+      operationId: resubmit_api_me_resubmit_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `NOT_REJECTED`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/me/documents:
+    get:
+      tags:
+      - Profile
+      summary: My uploaded documents
+      operationId: list_documents_api_me_documents_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DocumentOut'
+                type: array
+                title: Response List Documents Api Me Documents Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Profile
+      summary: Upload a verification document
+      description: For a clearer student ID after a rejection, or for mentor proofs
+        (F-04, F-22).
+      operationId: upload_document_api_me_documents_post
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_document_api_me_documents_post'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentOut'
+        '400':
+          description: 'Bad Request. Codes: `NO_PROFILE`.'
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `TOO_MANY_DOCUMENTS`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `INVALID_DOCUMENT_TYPE`,
+            `INVALID_FILE`, `INVALID_FILE_TYPE`, `FILE_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/me/mentorships:
+    get:
+      tags:
+      - Profile
+      summary: My active mentorships, with contact details
+      description: 'A mentee gets their mentor (at most one); a mentor gets their
+        mentees. Each includes the other person''s
+
+        email, and the mentor''s link or the mentee''s roll number. Only active matches
+        are returned (US-04).'
+      operationId: my_mentorships_api_me_mentorships_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MatchOut'
+                type: array
+                title: Response My Mentorships Api Me Mentorships Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/files/photos/{filename}:
+    get:
+      tags:
+      - Files
+      summary: A profile photo
+      operationId: get_photo_api_files_photos__filename__get
+      parameters:
+      - name: filename
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Filename
+      responses:
+        '200':
+          description: Successful Response
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/files/documents/{document_id}/link:
+    get:
+      tags:
+      - Files
+      summary: A link to view a document (admins)
+      description: Returns a link that works for a few minutes, so the document can
+        open in a new browser tab.
+      operationId: document_link_api_files_documents__document_id__link_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Document Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentLinkOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/files/documents/{document_id}:
+    get:
+      tags:
+      - Files
+      summary: Open a document by signed link
+      operationId: download_document_api_files_documents__document_id__get
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Document Id
+      - name: expires
+        in: query
+        required: true
+        schema:
+          type: integer
+          title: Expires
+      - name: signature
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          title: Signature
+      responses:
+        '200':
+          description: Successful Response
+        '403':
+          description: 'Forbidden. Codes: `LINK_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/mentors:
+    get:
+      tags:
+      - Matching
+      summary: Available mentors, best match first
+      description: 'Verified mentors with a free slot. For a mentee, each card has
+        a match percentage based on their needs and
+
+        interests, or on `tags` when given (as the "Find a mentor" filters work).
+        Contact details aren''t included.'
+      operationId: list_mentors_api_mentors_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tags
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          description: Keep mentors with at least one of these topics. Repeat to add
+            more.
+          title: Tags
+        description: Keep mentors with at least one of these topics. Repeat to add
+          more.
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          description: Search names, roles, topics and domains
+          title: Q
+        description: Search names, roles, topics and domains
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MentorCardOut'
+                title: Response List Mentors Api Mentors Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/mentors/{mentor_id}:
+    get:
+      tags:
+      - Matching
+      summary: One mentor's card
+      operationId: mentor_details_api_mentors__mentor_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: mentor_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Mentor Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorCardOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/mentorship-requests:
+    get:
+      tags:
+      - Matching
+      summary: Open requests
+      description: For a mentee, the requests they've sent. For a mentor, the ones
+        they've received. Oldest first.
+      operationId: list_requests_api_mentorship_requests_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/RequestOut'
+                type: array
+                title: Response List Requests Api Mentorship Requests Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Matching
+      summary: Ask a mentor to mentor me
+      description: Refused if the mentee already has a mentor, has 3 open requests,
+        already asked this mentor, or the mentor is full.
+      operationId: send_request_api_mentorship_requests_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `TOO_MANY_REQUESTS`,
+            `MENTOR_AT_CAPACITY`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/mentorship-requests/{request_id}/withdraw:
+    post:
+      tags:
+      - Matching
+      summary: Withdraw my request
+      operationId: withdraw_api_mentorship_requests__request_id__withdraw_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Request Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `REQUEST_CLOSED`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/mentorship-requests/{request_id}/accept:
+    post:
+      tags:
+      - Matching
+      summary: Accept a request
+      description: 'Starts the mentorship. The mentee''s other requests lapse, and
+        if the mentor is now full, their other
+
+        requests are declined (R-04).'
+      operationId: accept_api_mentorship_requests__request_id__accept_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Request Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `REQUEST_CLOSED`, `MENTEE_ALREADY_MATCHED`,
+            `MENTEE_UNAVAILABLE`, `MENTOR_AT_CAPACITY`, `MENTOR_UNAVAILABLE`, `TRY_AGAIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/mentorship-requests/{request_id}/decline:
+    post:
+      tags:
+      - Matching
+      summary: Decline a request
+      description: The mentee and the admins are notified.
+      operationId: decline_api_mentorship_requests__request_id__decline_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Request Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `REQUEST_CLOSED`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/mentorship-requests/ask-admin:
+    post:
+      tags:
+      - Matching
+      summary: Ask an admin to find me a mentor
+      description: Only with no mentor, no open requests and no earlier request still
+        waiting (R-09). Admins are notified.
+      operationId: ask_admin_api_mentorship_requests_ask_admin_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskAdminIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `ALREADY_MATCHED`, `OPEN_REQUESTS_EXIST`,
+            `ALREADY_WAITING`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/sessions:
+    get:
+      tags:
+      - Sessions
+      summary: My sessions
+      description: 'All sessions of the user''s mentorships, ended ones included,
+        in time order. SCHEDULED ones are the
+
+        "Upcoming" tab and COMPLETED ones the "History" tab.'
+      operationId: list_sessions_api_sessions_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SessionOut'
+                type: array
+                title: Response List Sessions Api Sessions Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Sessions
+      summary: Schedule a session (mentors)
+      description: Only in the mentor's own active mentorship, and only in the future.
+        The mentee is notified.
+      operationId: create_session_api_sessions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `MENTORSHIP_NOT_ACTIVE`, `MENTEE_UNAVAILABLE`,
+            `TOO_MANY_SESSIONS`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `SESSION_IN_PAST`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/sessions/{session_id}/feedback:
+    post:
+      tags:
+      - Sessions
+      summary: Give feedback on a session (mentees)
+      description: Once per session, after it has taken place. A sentiment and a comment;
+        no numeric rating.
+      operationId: give_feedback_api_sessions__session_id__feedback_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `SESSION_NOT_COMPLETED`, `SESSION_NOT_STARTED`,
+            `FEEDBACK_EXISTS`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/sessions/{session_id}/log:
+    post:
+      tags:
+      - Sessions
+      summary: Log a meeting (mentors)
+      description: Once per session; marks it COMPLETED and asks the mentee for feedback.
+        Allowed at any time (D-08).
+      operationId: log_meeting_api_sessions__session_id__log_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `SESSION_CANCELLED`, `LOG_EXISTS`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/notifications:
+    get:
+      tags:
+      - Notifications
+      summary: My notifications, newest first
+      description: The newest 50.
+      operationId: list_notifications_api_notifications_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/NotificationOut'
+                type: array
+                title: Response List Notifications Api Notifications Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/notifications/read:
+    post:
+      tags:
+      - Notifications
+      summary: Mark all my notifications read
+      operationId: mark_read_api_notifications_read_post
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/admin/users:
+    get:
+      tags:
+      - 'Admin: accounts'
+      summary: List mentors or mentees
+      description: Newest first. Mentor rows include their active mentee count; mentee
+        rows their mentor and completed sessions.
+      operationId: list_users_api_admin_users_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: role
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/UserRole'
+          description: MENTOR or MENTEE
+        description: MENTOR or MENTEE
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/AccountStatus'
+          - type: 'null'
+          description: 'Repeat to combine. Default: every status except PENDING_OTP.
+            The frontend''s tabs use UNDER_REVIEW (new) and VERIFIED + RESTRICTED
+            (active).'
+          title: Status
+        description: 'Repeat to combine. Default: every status except PENDING_OTP.
+          The frontend''s tabs use UNDER_REVIEW (new) and VERIFIED + RESTRICTED (active).'
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          description: Search names, emails, roll numbers, roles and topics
+          title: Q
+        description: Search names, emails, roll numbers, roles and topics
+      - name: industry
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: 'Mentors: an industry label, such as "Finance"'
+          title: Industry
+        description: 'Mentors: an industry label, such as "Finance"'
+      - name: level
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/AcademicLevel'
+          - type: 'null'
+          description: 'Mentees: an academic level'
+          title: Level
+        description: 'Mentees: an academic level'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminUserRow'
+                title: Response List Users Api Admin Users Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `INVALID_ROLE`,
+            `INVALID_INDUSTRY`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/users/{user_id}:
+    get:
+      tags:
+      - 'Admin: accounts'
+      summary: An account's full details
+      description: Profile, uploaded documents (open them with GET /files/documents/{id}/link),
+        mentorships and the decision history.
+      operationId: user_detail_api_admin_users__user_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/users/{user_id}/approve:
+    post:
+      tags:
+      - 'Admin: accounts'
+      summary: Approve a registration
+      description: 'UNDER_REVIEW to VERIFIED. Emails and notifies the person. A mentee
+        whose need is "Other" goes to the
+
+        manual-matching queue (R-06).'
+      operationId: approve_api_admin_users__user_id__approve_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          description: 'Bad Request. Codes: `CANNOT_CHANGE_ADMIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `INVALID_STATUS`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/users/{user_id}/reject:
+    post:
+      tags:
+      - 'Admin: accounts'
+      summary: Reject a registration
+      description: UNDER_REVIEW to REJECTED, with a reason and feedback the person
+        sees and is emailed. They can fix and resubmit.
+      operationId: reject_api_admin_users__user_id__reject_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          description: 'Bad Request. Codes: `CANNOT_CHANGE_ADMIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `INVALID_STATUS`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `INVALID_REASON`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/users/{user_id}/restrict:
+    post:
+      tags:
+      - 'Admin: accounts'
+      summary: Restrict an account
+      description: 'VERIFIED to RESTRICTED: the person can no longer log in, and sees
+        the feedback when they try.'
+      operationId: restrict_api_admin_users__user_id__restrict_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          description: 'Bad Request. Codes: `CANNOT_CHANGE_ADMIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `INVALID_STATUS`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `INVALID_REASON`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/users/{user_id}/lift-restriction:
+    post:
+      tags:
+      - 'Admin: accounts'
+      summary: Lift a restriction
+      description: RESTRICTED back to VERIFIED, with a notification.
+      operationId: lift_restriction_api_admin_users__user_id__lift_restriction_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          description: 'Bad Request. Codes: `CANNOT_CHANGE_ADMIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `INVALID_STATUS`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/overview:
+    get:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: overview'
+      summary: Dashboard numbers
+      operationId: overview_api_admin_overview_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OverviewOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/admin/escalations:
+    get:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: pairing'
+      summary: Open requests for the admin team
+      description: Oldest first. In Sprint 1 these are STALLED mentees waiting for
+        a manual pairing; CONFLICT ones come in Sprint 2.
+      operationId: list_escalations_api_admin_escalations_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/EscalationOut'
+                type: array
+                title: Response List Escalations Api Admin Escalations Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/admin/escalations/{escalation_id}/assign:
+    post:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: pairing'
+      summary: Assign a mentor
+      description: Starts the mentorship with the same rules as a mentor accepting
+        (R-04), and notifies both people.
+      operationId: assign_mentor_api_admin_escalations__escalation_id__assign_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: escalation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Escalation Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EscalationOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `ESCALATION_CLOSED`, `NOT_STALLED`, `MENTEE_ALREADY_MATCHED`,
+            `MENTEE_UNAVAILABLE`, `MENTOR_AT_CAPACITY`, `MENTOR_UNAVAILABLE`, `TRY_AGAIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/escalations/{escalation_id}/reject:
+    post:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: pairing'
+      summary: Reject a request
+      description: The person who raised it is notified with the feedback.
+      operationId: reject_escalation_api_admin_escalations__escalation_id__reject_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: escalation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Escalation Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EscalationOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `ESCALATION_CLOSED`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `INVALID_REASON`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+components:
+  schemas:
+    AcademicLevel:
+      type: string
+      enum:
+      - DIPLOMA
+      - BSC_DEGREE
+      - BS_DEGREE
+      title: AcademicLevel
+    AccountStatus:
+      type: string
+      enum:
+      - PENDING_OTP
+      - UNDER_REVIEW
+      - VERIFIED
+      - REJECTED
+      - RESTRICTED
+      title: AccountStatus
+    ActionOut:
+      properties:
+        action:
+          $ref: '#/components/schemas/AdminActionType'
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        feedback:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Feedback
+        admin_name:
+          type: string
+          title: Admin Name
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - action
+      - reason
+      - feedback
+      - admin_name
+      - created_at
+      title: ActionOut
+    AdminActionType:
+      type: string
+      enum:
+      - APPROVE
+      - REJECT
+      - RESTRICT
+      - LIFT_RESTRICTION
+      - ASSIGN_MENTOR
+      - RESOLVE_CONFLICT
+      - REJECT_ESCALATION
+      title: AdminActionType
+    AdminUserDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        email:
+          type: string
+          title: Email
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        photo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Photo
+        must_change_password:
+          type: boolean
+          title: Must Change Password
+        review_feedback:
+          anyOf:
+          - $ref: '#/components/schemas/ReviewFeedbackOut'
+          - type: 'null'
+        profile:
+          anyOf:
+          - $ref: '#/components/schemas/MenteeProfileOut'
+          - $ref: '#/components/schemas/MentorProfileOut'
+          - type: 'null'
+          title: Profile
+        active_mentees:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Active Mentees
+          description: Mentors only
+        mentor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mentor Name
+          description: 'Mentees only: their active mentor, if any'
+        completed_sessions:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Completed Sessions
+          description: Mentees only
+        documents:
+          items:
+            $ref: '#/components/schemas/DocumentOut'
+          type: array
+          title: Documents
+        mentorships:
+          items:
+            $ref: '#/components/schemas/MentorshipSummary'
+          type: array
+          title: Mentorships
+        actions:
+          items:
+            $ref: '#/components/schemas/ActionOut'
+          type: array
+          title: Actions
+        feedback:
+          items:
+            $ref: '#/components/schemas/FeedbackEntryOut'
+          type: array
+          title: Feedback
+      type: object
+      required:
+      - id
+      - full_name
+      - email
+      - role
+      - status
+      - created_at
+      - photo
+      - must_change_password
+      - review_feedback
+      - profile
+      - documents
+      - mentorships
+      - actions
+      - feedback
+      title: AdminUserDetail
+    AdminUserRow:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        email:
+          type: string
+          title: Email
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        photo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Photo
+        must_change_password:
+          type: boolean
+          title: Must Change Password
+        review_feedback:
+          anyOf:
+          - $ref: '#/components/schemas/ReviewFeedbackOut'
+          - type: 'null'
+        profile:
+          anyOf:
+          - $ref: '#/components/schemas/MenteeProfileOut'
+          - $ref: '#/components/schemas/MentorProfileOut'
+          - type: 'null'
+          title: Profile
+        active_mentees:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Active Mentees
+          description: Mentors only
+        mentor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mentor Name
+          description: 'Mentees only: their active mentor, if any'
+        completed_sessions:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Completed Sessions
+          description: Mentees only
+      type: object
+      required:
+      - id
+      - full_name
+      - email
+      - role
+      - status
+      - created_at
+      - photo
+      - must_change_password
+      - review_feedback
+      - profile
+      title: AdminUserRow
+      description: A row in the admin's mentor or mentee table.
+    AskAdminIn:
+      properties:
+        topic:
+          type: string
+          maxLength: 150
+          minLength: 1
+          title: Topic
+        message:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Message
+      type: object
+      required:
+      - topic
+      - message
+      title: AskAdminIn
+    AssignIn:
+      properties:
+        mentor_id:
+          type: string
+          format: uuid
+          title: Mentor Id
+      type: object
+      required:
+      - mentor_id
+      title: AssignIn
+    Body_register_mentee_api_auth_register_mentee_post:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          title: Email
+          description: An @ds.study.iitm.ac.in address
+        full_name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Full Name
+        roll_number:
+          type: string
+          maxLength: 20
+          minLength: 1
+          title: Roll Number
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Password
+        academic_level:
+          $ref: '#/components/schemas/AcademicLevel'
+        primary:
+          $ref: '#/components/schemas/PrimaryCategory'
+          description: Primary guidance category
+        document:
+          type: string
+          contentMediaType: application/octet-stream
+          title: Document
+          description: 'Student ID card: PDF, JPG or PNG, at most 5 MB'
+        secondary:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Secondary
+          description: Required unless primary is OTHER
+        other_description:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Other Description
+          description: Required when the need is Other
+      type: object
+      required:
+      - email
+      - full_name
+      - roll_number
+      - password
+      - academic_level
+      - primary
+      - document
+      title: Body_register_mentee_api_auth_register_mentee_post
+    Body_upload_document_api_me_documents_post:
+      properties:
+        file:
+          type: string
+          contentMediaType: application/octet-stream
+          title: File
+          description: PDF, JPG or PNG, at most 5 MB
+        document_type:
+          anyOf:
+          - $ref: '#/components/schemas/DocumentType'
+          - type: 'null'
+          description: 'Mentees: STUDENT_ID (default) or ADMISSION_LETTER. Mentors:
+            DEGREE_CERTIFICATE, ALUMNI_ID, OFFER_LETTER or OTHER (default).'
+      type: object
+      required:
+      - file
+      title: Body_upload_document_api_me_documents_post
+    ChangePasswordIn:
+      properties:
+        current_password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Current Password
+        new_password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: New Password
+      type: object
+      required:
+      - current_password
+      - new_password
+      title: ChangePasswordIn
+    CodeSentOut:
+      properties:
+        email:
+          type: string
+          title: Email
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        code_expires_at:
+          type: string
+          format: date-time
+          title: Code Expires At
+        resend_available_at:
+          type: string
+          format: date-time
+          title: Resend Available At
+      type: object
+      required:
+      - email
+      - status
+      - code_expires_at
+      - resend_available_at
+      title: CodeSentOut
+    ContactOut:
+      properties:
+        email:
+          type: string
+          title: Email
+        profile_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Profile Url
+          description: The mentor's LinkedIn or similar link
+        roll_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Roll Number
+          description: The mentee's roll number
+      type: object
+      required:
+      - email
+      title: ContactOut
+      description: The other person's contact details, shown only for an active match
+        (US-04).
+    DecisionIn:
+      properties:
+        reason:
+          type: string
+          title: Reason
+          description: '"Invalid proof", "Incomplete details" or "Other"'
+        feedback:
+          type: string
+          maxLength: 1000
+          minLength: 1
+          title: Feedback
+      type: object
+      required:
+      - reason
+      - feedback
+      title: DecisionIn
+      description: Same fields as the frontend's reject and restrict forms.
+    DocumentLinkOut:
+      properties:
+        url:
+          type: string
+          title: Url
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+      type: object
+      required:
+      - url
+      - expires_at
+      title: DocumentLinkOut
+    DocumentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        document_type:
+          $ref: '#/components/schemas/DocumentType'
+        original_filename:
+          type: string
+          title: Original Filename
+        file_type:
+          type: string
+          title: File Type
+        size_bytes:
+          type: integer
+          title: Size Bytes
+        uploaded_at:
+          type: string
+          format: date-time
+          title: Uploaded At
+      type: object
+      required:
+      - id
+      - document_type
+      - original_filename
+      - file_type
+      - size_bytes
+      - uploaded_at
+      title: DocumentOut
+    DocumentType:
+      type: string
+      enum:
+      - STUDENT_ID
+      - ADMISSION_LETTER
+      - DEGREE_CERTIFICATE
+      - ALUMNI_ID
+      - OFFER_LETTER
+      - OTHER
+      title: DocumentType
+    EmailIn:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          title: Email
+      type: object
+      required:
+      - email
+      title: EmailIn
+    ErrorBody:
+      properties:
+        code:
+          description: Stable, machine-readable name, such as NOT_FOUND
+          title: Code
+          type: string
+        message:
+          description: Safe to show to users
+          title: Message
+          type: string
+        details:
+          description: Field problems; empty for other errors
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+          title: Details
+          type: array
+      required:
+      - code
+      - message
+      - details
+      title: ErrorBody
+      type: object
+    ErrorDetail:
+      properties:
+        field:
+          description: Dotted field name, such as "profile.years_experience"
+          title: Field
+          type: string
+        message:
+          title: Message
+          type: string
+      required:
+      - field
+      - message
+      title: ErrorDetail
+      type: object
+    ErrorOut:
+      description: The shape of every error reply.
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      required:
+      - error
+      title: ErrorOut
+      type: object
+    EscalationOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        type:
+          $ref: '#/components/schemas/EscalationType'
+        status:
+          $ref: '#/components/schemas/EscalationStatus'
+        requested_topic:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Requested Topic
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Message
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        author_name:
+          type: string
+          title: Author Name
+        mentee:
+          $ref: '#/components/schemas/UserOut'
+      type: object
+      required:
+      - id
+      - type
+      - status
+      - requested_topic
+      - reason
+      - message
+      - created_at
+      - author_name
+      - mentee
+      title: EscalationOut
+    EscalationStatus:
+      type: string
+      enum:
+      - OPEN
+      - RESOLVED
+      - REJECTED
+      title: EscalationStatus
+    EscalationType:
+      type: string
+      enum:
+      - STALLED
+      - CONFLICT
+      title: EscalationType
+    FeedbackEntryOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        author_id:
+          type: string
+          format: uuid
+          title: Author Id
+        author_name:
+          type: string
+          title: Author Name
+        author_role:
+          type: string
+          title: Author Role
+        text:
+          type: string
+          title: Text
+        at:
+          type: string
+          format: date-time
+          title: At
+        context:
+          type: string
+          title: Context
+        label:
+          type: string
+          title: Label
+      type: object
+      required:
+      - id
+      - author_id
+      - author_name
+      - author_role
+      - text
+      - at
+      - context
+      - label
+      title: FeedbackEntryOut
+      description: 'One piece of written feedback, for the admin''s view of a person
+        (US-13). Mirrors feedbackForUser in the
+
+        frontend''s dummy store.'
+    FeedbackIn:
+      properties:
+        sentiment:
+          $ref: '#/components/schemas/Sentiment'
+        comment:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Comment
+      type: object
+      required:
+      - sentiment
+      - comment
+      title: FeedbackIn
+    FeedbackOut:
+      properties:
+        sentiment:
+          $ref: '#/components/schemas/Sentiment'
+        comment:
+          type: string
+          title: Comment
+        submitted_at:
+          type: string
+          format: date-time
+          title: Submitted At
+      type: object
+      required:
+      - sentiment
+      - comment
+      - submitted_at
+      title: FeedbackOut
+    HealthOut:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+        version:
+          type: string
+          title: Version
+        environment:
+          type: string
+          title: Environment
+        database:
+          type: string
+          enum:
+          - ok
+          - unavailable
+          title: Database
+      type: object
+      required:
+      - status
+      - version
+      - environment
+      - database
+      title: HealthOut
+    LogIn:
+      properties:
+        meeting_number:
+          type: integer
+          maximum: 1000.0
+          minimum: 1.0
+          title: Meeting Number
+        category:
+          $ref: '#/components/schemas/MentorLogCategory'
+        notes:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Notes
+      type: object
+      required:
+      - meeting_number
+      - category
+      - notes
+      title: LogIn
+    LogOut:
+      properties:
+        meeting_number:
+          type: integer
+          title: Meeting Number
+        category:
+          $ref: '#/components/schemas/MentorLogCategory'
+        notes:
+          type: string
+          title: Notes
+        submitted_at:
+          type: string
+          format: date-time
+          title: Submitted At
+      type: object
+      required:
+      - meeting_number
+      - category
+      - notes
+      - submitted_at
+      title: LogOut
+    LoginIn:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+        remember_me:
+          type: boolean
+          title: Remember Me
+          default: false
+      type: object
+      required:
+      - email
+      - password
+      title: LoginIn
+    MatchOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        assigned_by_admin:
+          type: boolean
+          title: Assigned By Admin
+        mentee:
+          $ref: '#/components/schemas/MenteeCardOut'
+        mentor:
+          $ref: '#/components/schemas/MentorCardOut'
+        contact:
+          $ref: '#/components/schemas/ContactOut'
+      type: object
+      required:
+      - id
+      - started_at
+      - assigned_by_admin
+      - mentee
+      - mentor
+      - contact
+      title: MatchOut
+    MenteeCardOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        photo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Photo
+        profile:
+          $ref: '#/components/schemas/MenteeCardProfile'
+      type: object
+      required:
+      - id
+      - full_name
+      - photo
+      - profile
+      title: MenteeCardOut
+    MenteeCardProfile:
+      properties:
+        academic_level:
+          $ref: '#/components/schemas/AcademicLevel'
+        needs:
+          items:
+            $ref: '#/components/schemas/NeedOut'
+          type: array
+          title: Needs
+        interests:
+          items:
+            type: string
+          type: array
+          title: Interests
+        about:
+          type: string
+          title: About
+      type: object
+      required:
+      - academic_level
+      - needs
+      - interests
+      - about
+      title: MenteeCardProfile
+    MenteeProfileOut:
+      properties:
+        roll_number:
+          type: string
+          title: Roll Number
+        academic_level:
+          $ref: '#/components/schemas/AcademicLevel'
+        other_description:
+          type: string
+          title: Other Description
+        needs:
+          items:
+            $ref: '#/components/schemas/NeedOut'
+          type: array
+          title: Needs
+        interests:
+          items:
+            type: string
+          type: array
+          title: Interests
+        about:
+          type: string
+          title: About
+        document:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Document
+      type: object
+      required:
+      - roll_number
+      - academic_level
+      - other_description
+      - needs
+      - interests
+      - about
+      - document
+      title: MenteeProfileOut
+    MentorCardOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        photo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Photo
+        has_capacity:
+          type: boolean
+          title: Has Capacity
+        match_percent:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Match Percent
+          description: How well the mentor fits the mentee's needs and interests,
+            50 to 98. Empty for admins.
+        profile:
+          $ref: '#/components/schemas/MentorCardProfile'
+      type: object
+      required:
+      - id
+      - full_name
+      - photo
+      - has_capacity
+      - match_percent
+      - profile
+      title: MentorCardOut
+    MentorCardProfile:
+      properties:
+        current_role:
+          type: string
+          title: Current Role
+        industry:
+          type: string
+          title: Industry
+        graduation_year:
+          type: integer
+          title: Graduation Year
+        years_experience:
+          type: integer
+          title: Years Experience
+        domains:
+          items:
+            type: string
+          type: array
+          title: Domains
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        about:
+          type: string
+          title: About
+        availability:
+          type: string
+          title: Availability
+      type: object
+      required:
+      - current_role
+      - industry
+      - graduation_year
+      - years_experience
+      - domains
+      - tags
+      - about
+      - availability
+      title: MentorCardProfile
+    MentorLogCategory:
+      type: string
+      enum:
+      - POSITIVE
+      - NEEDS_ATTENTION
+      - PROGRESS
+      title: MentorLogCategory
+    MentorProfileOut:
+      properties:
+        graduation_year:
+          type: integer
+          title: Graduation Year
+        current_role:
+          type: string
+          title: Current Role
+        industry:
+          type: string
+          title: Industry
+        profile_url:
+          type: string
+          title: Profile Url
+        years_experience:
+          type: integer
+          title: Years Experience
+        capacity:
+          type: integer
+          title: Capacity
+        domains:
+          items:
+            type: string
+          type: array
+          title: Domains
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        about:
+          type: string
+          title: About
+        availability:
+          type: string
+          title: Availability
+        proofs:
+          items:
+            type: string
+          type: array
+          title: Proofs
+        capacity_prompt:
+          type: boolean
+          title: Capacity Prompt
+          default: false
+      type: object
+      required:
+      - graduation_year
+      - current_role
+      - industry
+      - profile_url
+      - years_experience
+      - capacity
+      - domains
+      - tags
+      - about
+      - availability
+      - proofs
+      title: MentorProfileOut
+    MentorRegistrationIn:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          title: Email
+        full_name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Full Name
+        graduation_year:
+          type: integer
+          minimum: 1959.0
+          title: Graduation Year
+          description: Four-digit year, no later than the current year.
+        password:
+          anyOf:
+          - type: string
+            maxLength: 128
+            minLength: 8
+          - type: 'null'
+          title: Password
+          description: At least 8 characters. If left out, a temporary password is
+            emailed (D-02).
+        current_role:
+          type: string
+          maxLength: 150
+          minLength: 1
+          title: Current Role
+        profile_url:
+          type: string
+          maxLength: 500
+          pattern: ^https?://\S+\.\S+
+          title: Profile Url
+          description: A full link starting with https://
+        domains:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Domains
+          description: Mentoring domains, such as "Tech / AI"
+        years_experience:
+          type: integer
+          maximum: 60.0
+          minimum: 0.0
+          title: Years Experience
+        industry:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Industry
+          description: An industry label, such as "Data Science". Defaults to Other.
+        otp:
+          type: string
+          pattern: ^\d{6}$
+          title: Otp
+          description: The 6-digit code from the email
+      type: object
+      required:
+      - email
+      - full_name
+      - graduation_year
+      - current_role
+      - profile_url
+      - domains
+      - years_experience
+      - otp
+      title: MentorRegistrationIn
+    MentorshipStatus:
+      type: string
+      enum:
+      - REQUESTED
+      - ACTIVE
+      - DECLINED
+      - WITHDRAWN
+      - ENDED
+      title: MentorshipStatus
+    MentorshipSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        status:
+          $ref: '#/components/schemas/MentorshipStatus'
+        counterpart_id:
+          type: string
+          format: uuid
+          title: Counterpart Id
+        counterpart_name:
+          type: string
+          title: Counterpart Name
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ended At
+        meeting_count:
+          type: integer
+          title: Meeting Count
+      type: object
+      required:
+      - id
+      - status
+      - counterpart_id
+      - counterpart_name
+      - started_at
+      - ended_at
+      - meeting_count
+      title: MentorshipSummary
+    NeedOut:
+      properties:
+        primary:
+          $ref: '#/components/schemas/PrimaryCategory'
+        name:
+          type: string
+          title: Name
+        is_primary:
+          type: boolean
+          title: Is Primary
+      type: object
+      required:
+      - primary
+      - name
+      - is_primary
+      title: NeedOut
+    NotificationOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        text:
+          type: string
+          title: Text
+        link:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Link
+        read:
+          type: boolean
+          title: Read
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - text
+      - link
+      - read
+      - created_at
+      title: NotificationOut
+      description: 'Field names follow the frontend''s dummy store: `text` and `read`.'
+    OverviewOut:
+      properties:
+        mentors:
+          type: integer
+          title: Mentors
+        mentees:
+          type: integer
+          title: Mentees
+        verified_users:
+          type: integer
+          title: Verified Users
+        under_review:
+          type: integer
+          title: Under Review
+        open_stalled:
+          type: integer
+          title: Open Stalled
+        open_conflicts:
+          type: integer
+          title: Open Conflicts
+        active_mentorships:
+          type: integer
+          title: Active Mentorships
+        mentees_without_mentor:
+          type: integer
+          title: Mentees Without Mentor
+      type: object
+      required:
+      - mentors
+      - mentees
+      - verified_users
+      - under_review
+      - open_stalled
+      - open_conflicts
+      - active_mentorships
+      - mentees_without_mentor
+      title: OverviewOut
+      description: The numbers on the admin dashboard. Accounts still waiting for
+        their email code aren't counted.
+    PrimaryCategory:
+      type: string
+      enum:
+      - JOB_CAREER
+      - SKILL_ACQUISITION
+      - COURSE_ACADEMIC_PREP
+      - OTHER
+      title: PrimaryCategory
+    ProfileUpdateIn:
+      properties:
+        full_name:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+          - type: 'null'
+          title: Full Name
+        photo:
+          anyOf:
+          - type: string
+            maxLength: 1500000
+          - type: 'null'
+          title: Photo
+          description: A new photo as an image data URL (at most 1 MB), null to remove
+            it, or the current photo link to keep it. Leave it out to keep the photo.
+        profile:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Profile
+          description: For a mentee, the fields of MenteeProfileChanges. For a mentor,
+            the fields of MentorProfileChanges.
+      type: object
+      title: ProfileUpdateIn
+    RequestIn:
+      properties:
+        mentor_id:
+          type: string
+          format: uuid
+          title: Mentor Id
+        message:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Message
+      type: object
+      required:
+      - mentor_id
+      - message
+      title: RequestIn
+    RequestOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        status:
+          $ref: '#/components/schemas/MentorshipStatus'
+        message:
+          type: string
+          title: Message
+        requested_at:
+          type: string
+          format: date-time
+          title: Requested At
+        responded_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Responded At
+        mentee:
+          $ref: '#/components/schemas/MenteeCardOut'
+        mentor:
+          $ref: '#/components/schemas/MentorCardOut'
+      type: object
+      required:
+      - id
+      - status
+      - message
+      - requested_at
+      - responded_at
+      - mentee
+      - mentor
+      title: RequestOut
+    ReviewFeedbackOut:
+      properties:
+        reason:
+          type: string
+          title: Reason
+        feedback:
+          type: string
+          title: Feedback
+      type: object
+      required:
+      - reason
+      - feedback
+      title: ReviewFeedbackOut
+    Sentiment:
+      type: string
+      enum:
+      - POSITIVE
+      - NEUTRAL
+      - NEGATIVE
+      title: Sentiment
+    SessionIn:
+      properties:
+        mentorship_id:
+          type: string
+          format: uuid
+          title: Mentorship Id
+        topic:
+          type: string
+          maxLength: 150
+          minLength: 1
+          title: Topic
+        scheduled_at:
+          type: string
+          format: date-time
+          title: Scheduled At
+          description: Must be in the future and include a time zone, e.g. 2026-11-20T12:30:00Z
+        meeting_link:
+          type: string
+          maxLength: 500
+          pattern: ^https?://\S+\.\S+
+          title: Meeting Link
+          description: A full link starting with https://
+        agenda:
+          type: string
+          maxLength: 2000
+          title: Agenda
+          default: ''
+      type: object
+      required:
+      - mentorship_id
+      - topic
+      - scheduled_at
+      - meeting_link
+      title: SessionIn
+    SessionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        mentorship_id:
+          type: string
+          format: uuid
+          title: Mentorship Id
+        topic:
+          type: string
+          title: Topic
+        scheduled_at:
+          type: string
+          format: date-time
+          title: Scheduled At
+        duration_mins:
+          type: integer
+          title: Duration Mins
+        meeting_link:
+          type: string
+          title: Meeting Link
+        agenda:
+          type: string
+          title: Agenda
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        mentee_id:
+          type: string
+          format: uuid
+          title: Mentee Id
+        mentee_name:
+          type: string
+          title: Mentee Name
+        mentor_id:
+          type: string
+          format: uuid
+          title: Mentor Id
+        mentor_name:
+          type: string
+          title: Mentor Name
+        feedback:
+          anyOf:
+          - $ref: '#/components/schemas/FeedbackOut'
+          - type: 'null'
+        mentor_log:
+          anyOf:
+          - $ref: '#/components/schemas/LogOut'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - mentorship_id
+      - topic
+      - scheduled_at
+      - duration_mins
+      - meeting_link
+      - agenda
+      - status
+      - mentee_id
+      - mentee_name
+      - mentor_id
+      - mentor_name
+      - feedback
+      - mentor_log
+      title: SessionOut
+    SessionStatus:
+      type: string
+      enum:
+      - SCHEDULED
+      - COMPLETED
+      - CANCELLED
+      title: SessionStatus
+    TokenOut:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          const: bearer
+          title: Token Type
+          default: bearer
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        user:
+          $ref: '#/components/schemas/UserOut'
+      type: object
+      required:
+      - access_token
+      - expires_at
+      - user
+      title: TokenOut
+    UserOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        email:
+          type: string
+          title: Email
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        photo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Photo
+        must_change_password:
+          type: boolean
+          title: Must Change Password
+        review_feedback:
+          anyOf:
+          - $ref: '#/components/schemas/ReviewFeedbackOut'
+          - type: 'null'
+        profile:
+          anyOf:
+          - $ref: '#/components/schemas/MenteeProfileOut'
+          - $ref: '#/components/schemas/MentorProfileOut'
+          - type: 'null'
+          title: Profile
+      type: object
+      required:
+      - id
+      - full_name
+      - email
+      - role
+      - status
+      - created_at
+      - photo
+      - must_change_password
+      - review_feedback
+      - profile
+      title: UserOut
+    UserRole:
+      type: string
+      enum:
+      - MENTEE
+      - MENTOR
+      - ADMIN
+      title: UserRole
+    VerifyCodeIn:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          title: Email
+        code:
+          type: string
+          pattern: ^\d{6}$
+          title: Code
+          description: The 6-digit code from the email
+      type: object
+      required:
+      - email
+      - code
+      title: VerifyCodeIn
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      description: The access_token from login
+      scheme: bearer
