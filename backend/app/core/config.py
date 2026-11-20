@@ -10,6 +10,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Development-only defaults. The app refuses to start in production while they are still in use.
 DEV_SECRET_KEY = "dev-only-secret-key-change-me"
+DEV_ADMIN_PASSWORD = "admin-password"
 
 
 class Settings(BaseSettings):
@@ -19,7 +20,7 @@ class Settings(BaseSettings):
     app_name: str = "Mentoring Platform API"
     app_version: str = "0.1.0"
     environment: Literal["development", "test", "production"] = "development"
-    api_prefix: str = "/api/v1"
+    api_prefix: str = "/api"
     log_level: str = "INFO"
 
     # PostgreSQL through the psycopg 3 driver.
@@ -28,9 +29,6 @@ class Settings(BaseSettings):
     # A separate database for the tests that need PostgreSQL. Without it, those tests are skipped.
     test_database_url: str | None = None
 
-    # Password given to every demo account by `python -m scripts.seed`. Development only.
-    seed_demo_password: str | None = None
-
     # Browser origins allowed to call the API. The Vite dev server runs on port 5173.
     cors_origins: list[str] = ["http://localhost:5173"]
 
@@ -38,6 +36,10 @@ class Settings(BaseSettings):
     secret_key: str = DEV_SECRET_KEY
     access_token_hours: int = 12
     remember_me_days: int = 7
+
+    # The first admin, created on startup when the database has no admin. Ignored once any admin exists.
+    admin_email: str = "admin@example.com"
+    admin_password: str = DEV_ADMIN_PASSWORD
 
     # Email codes (OTP).
     otp_valid_minutes: int = 10
@@ -80,6 +82,8 @@ def check_production_settings(settings: Settings) -> None:
     problems = []
     if settings.secret_key == DEV_SECRET_KEY or len(settings.secret_key) < 32:
         problems.append("SECRET_KEY must be set to a random value of at least 32 characters")
+    if settings.admin_password == DEV_ADMIN_PASSWORD:
+        problems.append("ADMIN_PASSWORD must be changed from the development default")
     if settings.email_backend == "console":
         problems.append("EMAIL_BACKEND must be smtp, because the console backend only logs emails")
     if problems:
