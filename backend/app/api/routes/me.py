@@ -1,0 +1,63 @@
+"""The logged-in user's own profile and documents (S1-5)."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+
+from app.api.deps import CurrentUser, Db, Storage, require_verified_role
+from app.api.openapi import errors
+from app.models import User
+from app.models.enums import UserRole
+from app.schemas.matching import MatchOut
+from app.services import mentorship_requests
+from app.models.enums import DocumentType
+from app.schemas.profiles import ProfileUpdateIn
+from app.schemas.users import DocumentOut, UserOut
+from app.services import profiles
+from app.services.storage import MAX_DOCUMENT_BYTES
+from app.services.users import build_user_out
+
+router = APIRouter(prefix="/me", tags=["Profile"])
+
+MenteeOrMentor = Annotated[User, Depends(require_verified_role(UserRole.MENTEE, UserRole.MENTOR))]
+
+
+@router.patch("/profile", response_model=UserOut, summary="Edit my profile", openapi_extra=errors(NO_PROFILE=400, DUPLICATE_NEED=422, ONE_PRIMARY_NEED=422, INVALID_CATEGORY=422, INVALID_DOMAIN=422, INVALID_INDUSTRY=422, INVALID_TAG=422, INVALID_PHOTO=422, PHOTO_TOO_LARGE=422))
+def update_profile(body: ProfileUpdateIn, user: CurrentUser, db: Db, storage: Storage, request: Request) -> UserOut:
+    """Allowed while the account is under review or rejected too. Email, roll number and graduation year can't change."""
+    profiles.update_profile(db, storage, user, body)
+    return build_user_out(db, user, request)
+
+
+@router.post("/resubmit", response_model=UserOut, summary="Send a rejected registration for review again", openapi_extra=errors(NOT_REJECTED=409))
+def resubmit(user: CurrentUser, db: Db, request: Request) -> UserOut:
+    profiles.resubmit(db, user)
+    return build_user_out(db, user, request)
+
+
+@router.get("/documents", response_model=list[DocumentOut], summary="My uploaded documents")
+def list_documents(user: CurrentUser) -> list[DocumentOut]:
+    return [DocumentOut.model_validate(d, from_attributes=True) for d in sorted(user.documents, key=lambda d: d.uploaded_at)]
+
+
+@router.post("/documents", status_code=201, response_model=DocumentOut, summary="Upload a verification document", openapi_extra=errors(NO_PROFILE=400, TOO_MANY_DOCUMENTS=409, INVALID_DOCUMENT_TYPE=422, INVALID_FILE=422, INVALID_FILE_TYPE=422, FILE_TOO_LARGE=422))
+def upload_document(
+    user: CurrentUser,
+    db: Db,
+    storage: Storage,
+    file: Annotated[UploadFile, File(description="PDF, JPG or PNG, at most 5 MB")],
+    document_type: Annotated[
+        DocumentType | None,
+        Form(description="Mentees: STUDENT_ID (default) or ADMISSION_LETTER. Mentors: DEGREE_CERTIFICATE, ALUMNI_ID, OFFER_LETTER or OTHER (default)."),
+    ] = None,
+) -> DocumentOut:
+    """For a clearer student ID after a rejection, or for mentor proofs (F-04, F-22)."""
+    document = profiles.add_document(db, storage, user, file.file.read(MAX_DOCUMENT_BYTES + 1), file.filename, document_type)
+    return DocumentOut.model_validate(document, from_attributes=True)
+
+
+@router.get("/mentorships", response_model=list[MatchOut], summary="My active mentorships, with contact details")
+def my_mentorships(user: MenteeOrMentor, db: Db, request: Request) -> list[MatchOut]:
+    """A mentee gets their mentor (at most one); a mentor gets their mentees. Each includes the other person's
+    email, and the mentor's link or the mentee's roll number. Only active matches are returned (US-04)."""
+    return [mentorship_requests.match_out(db, request, m, user) for m in mentorship_requests.active_matches(db, user)]
