@@ -14,4 +14,3 @@ uploads/
 outbox/
 
 # Local PostgreSQL: binaries, data, logs and the generated superuser password
-.postgres/

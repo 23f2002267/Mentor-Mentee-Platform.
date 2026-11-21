@@ -49,9 +49,7 @@ Run these from the `backend` folder.
 
    On macOS or Linux, use `.venv/bin/python` instead of `.venv\Scripts\python`.
 
-2. Set up the database, using either option:
-   - **Local PostgreSQL in this folder (no installer):** see [Local PostgreSQL](#local-postgresql) below. It also writes `.env` for you.
-   - **Your own PostgreSQL:** create a `mentoring` user with the `mentoring` and `mentoring_test` databases, copy `.env.example` to `.env`, and set `DATABASE_URL` and `TEST_DATABASE_URL`.
+2. Create a PostgreSQL user `mentoring` with the databases `mentoring` and `mentoring_test`, copy `.env.example` to `.env`, and set `DATABASE_URL` and `TEST_DATABASE_URL`.
 
 3. Start the API. On every start it creates or updates the tables, and on the first start it also creates an admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` (by default `admin@example.com` / `admin-password`):
 
@@ -63,37 +61,10 @@ Run these from the `backend` folder.
 
 The admin is only created while the database has no admin, so changing `ADMIN_PASSWORD` later does nothing; use `POST /auth/change-password` instead. In production the app won't start with the default password.
 
-## Local PostgreSQL
-
-The database can run from `backend/.postgres`, using PostgreSQL's official Windows zip build. There's no installer, no administrator rights and no Windows service. The whole folder is in `.gitignore`.
-
-**First time:**
-
-1. Download the Windows x86-64 zip for the latest PostgreSQL from the EnterpriseDB binaries page (linked from postgresql.org, under Download → Windows). Development uses `postgresql-18.7-1-windows-x64-binaries.zip`.
-2. From the zip, extract the `pgsql/bin`, `pgsql/lib`, `pgsql/share` and `pgsql/include` folders into `backend/.postgres/`, so you end up with `backend/.postgres/pgsql/bin/postgres.exe`. The `pgAdmin 4` folder (over 800 MB) isn't needed.
-3. Run:
-
-   ```sh
-   .venv\Scripts\python -m scripts.local_postgres init
-   ```
-
-   This creates the database cluster in `.postgres/data` and starts it. It also creates the `mentoring` user with the `mentoring` and `mentoring_test` databases, using a random password, and writes `.env`. The `postgres` superuser password goes in `.postgres/superuser-password.txt`.
-
-**Every time you restart the computer**, start it again, because it isn't a Windows service:
-
-```sh
-.venv\Scripts\python -m scripts.local_postgres start
-```
-
-`stop` and `status` work the same way. The server only accepts connections from this computer, on port 5432. Its log is `.postgres/postgres.log`.
-
-Text is stored as UTF-8 with PostgreSQL's built-in `C.UTF-8` locale, so sorting and case rules behave the same on every computer. Sorting is by character code, so names that should sort without regard to case need `ORDER BY lower(name)`.
-
 ## Common tasks
 
 | Task | Command |
 | --- | --- |
-| Start or stop the local PostgreSQL | `.venv\Scripts\python -m scripts.local_postgres start` (or `stop`, `status`) |
 | Add another admin account | `.venv\Scripts\python -m scripts.create_admin EMAIL "Full Name"` |
 | Run the tests | `.venv\Scripts\python -m pytest` |
 | Update `docs/openapi.yaml` after changing an endpoint | `.venv\Scripts\python -m scripts.export_openapi` |
@@ -140,7 +111,7 @@ backend/
 ├── alembic/          Migration environment and migration files (versions/)
 ├── app/
 │   ├── api/          Routes, grouped under /api
-│   ├── core/         Settings, logging, the error format and password hashing
+│   ├── core/         Settings, the error format, password hashing, tokens and rate limits
 │   ├── db/           Database engine, session and model base class
 │   ├── models/       Database models and enums, following details/er-v2.dbml
 │   └── reference.py  Fixed categories, tags and label mappings shared with the frontend

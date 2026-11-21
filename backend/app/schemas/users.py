@@ -1,6 +1,6 @@
 """How a user is returned by the API.
 
-Field names and values follow the frontend's dummy store (frontend/src/data/seed.js), so the frontend can
+Field names and values follow what the frontend's screens read (frontend/src/stores/platform.js), so the frontend can
 swap its dummy data for these responses with as little change as possible. In particular, mentor
 `current_role`, `industry` labels and review-feedback `reason` labels are what the frontend already uses.
 """

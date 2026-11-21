@@ -6,19 +6,35 @@ from contextlib import asynccontextmanager
 
 from alembic import command
 from alembic.config import Config
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.openapi import install_error_docs
-from app.api.router import ROUTERS, api_router
+from app.api.routes import admin, auth, files, health, me, mentors, notifications, requests, sessions
 from app.core.config import BACKEND_DIR, check_production_settings, get_settings
 from app.core.errors import CatchUnexpectedErrors, register_error_handlers
-from app.core.logging import configure_logging
 from app.core.request_limits import RequestSizeLimitMiddleware
 from app.db.session import SessionLocal
 from app.services.users import ensure_admin
 
 request_logger = logging.getLogger("app.requests")
+
+# Every route module, all served under the API prefix (/api).
+ROUTERS = [
+    health.router,
+    auth.router,
+    me.router,
+    files.router,
+    mentors.router,
+    requests.router,
+    sessions.router,
+    notifications.router,
+    admin.router,
+]
+
+
+def configure_logging(level: str) -> None:
+    logging.basicConfig(level=level.upper(), format="%(asctime)s %(levelname)s %(name)s: %(message)s", force=True)
 
 DESCRIPTION = (
     "Backend for the IITM BS Student Mentoring and Career Support Platform "
@@ -75,7 +91,8 @@ def create_app() -> FastAPI:
         return response
 
     register_error_handlers(app)
-    app.include_router(api_router, prefix=settings.api_prefix)
+    for router in ROUTERS:
+        app.include_router(router, prefix=settings.api_prefix)
     install_error_docs(app, ROUTERS)
     return app
 

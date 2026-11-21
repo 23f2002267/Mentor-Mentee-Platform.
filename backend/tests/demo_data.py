@@ -1,6 +1,6 @@
 """Test data for the matching and admin tests: a realistic set of people, mentorships, sessions and requests.
 
-Test-only, never loaded into a real database. It follows the frontend's dummy data (frontend/src/data/seed.js), so
+Test-only, never loaded into a real database. It follows the frontend's former dummy data, so
 the tests cover the same situations the screens show. Dates are relative to "now".
 
 Differences from seed.js:
