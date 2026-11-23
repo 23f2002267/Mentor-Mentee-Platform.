@@ -19,7 +19,7 @@ INDIA = timezone(timedelta(hours=5, minutes=30))  # India has no daylight saving
 
 def _week_of(column):
     # Literals, not bound parameters, so GROUP BY repeats exactly the same expression as SELECT.
-    return func.date_trunc(literal_column("'week'"), func.timezone(literal_column("'Asia/Kolkata'"), column))
+    return func.date_trunc(literal_column("'week'"), func.timezone(literal_column("INTERVAL '5:30'"), column))  # a fixed offset, so no time-zone database is needed
 
 
 def _weekly(session: Session, column, first_week, weeks: int, *conditions) -> list[int]:
