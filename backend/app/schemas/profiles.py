@@ -1,16 +1,16 @@
 """Profile changes (S1-5). Matches what the frontend's profile pages send: {full_name, photo, profile: {...}}."""
 
-from typing import Annotated, Any
+from typing import Any
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
-from app.models.enums import AcademicLevel, DocumentType, PrimaryCategory
-from app.schemas.common import HttpUrl, Name
+from app.models.enums import AcademicLevel, PrimaryCategory
+from app.schemas.common import HttpUrl, Name, trimmed
 
 
 class NeedIn(BaseModel):
     primary: PrimaryCategory
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    name: trimmed(80)
     is_primary: bool = False
 
 
@@ -27,7 +27,7 @@ class MenteeProfileChanges(BaseModel):
 class MentorProfileChanges(BaseModel):
     """Every field is optional. Only the fields sent are changed."""
 
-    current_role: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)] | None = None
+    current_role: trimmed(150) | None = None
     industry: str | None = Field(default=None, description='An industry label, such as "Data Science"')
     years_experience: int | None = Field(default=None, ge=0, le=60)
     tags: list[str] | None = None
@@ -50,6 +50,3 @@ class ProfileUpdateIn(BaseModel):
         description="For a mentee, the fields of MenteeProfileChanges. For a mentor, the fields of MentorProfileChanges.",
     )
 
-
-class DocumentUploadMeta(BaseModel):
-    document_type: DocumentType | None = None

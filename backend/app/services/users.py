@@ -15,6 +15,10 @@ from app.schemas.common import Email, Name, Password
 from app.schemas.users import MenteeProfileOut, MentorProfileOut, NeedOut, ReviewFeedbackOut, UserOut
 
 
+def first_name(full_name: str) -> str:
+    return full_name.split()[0] if full_name.strip() else "there"
+
+
 def find_user(session: Session, email: str) -> User | None:
     return session.scalar(select(User).where(User.email == email.strip().lower()))
 
@@ -97,7 +101,7 @@ def photo_link(request: Request, user: User) -> str | None:
     return str(request.url_for("get_photo", filename=user.photo_url.removeprefix("photos/")))
 
 
-def _documents(user: User):
+def sorted_documents(user: User) -> list:
     return sorted(user.documents, key=lambda document: document.uploaded_at)
 
 
@@ -108,7 +112,7 @@ def build_user_out(
     profile = None
     if user.mentee_profile is not None:
         mentee = user.mentee_profile
-        student_ids = [d for d in _documents(user) if d.document_type == DocumentType.STUDENT_ID]
+        student_ids = [d for d in sorted_documents(user) if d.document_type == DocumentType.STUDENT_ID]
         needs = sorted(mentee.needs, key=lambda need: not need.is_primary)
         profile = MenteeProfileOut(
             roll_number=mentee.roll_number,
@@ -131,11 +135,12 @@ def build_user_out(
             profile_url=mentor.profile_url,
             years_experience=mentor.years_experience,
             capacity=mentor.capacity,
+            capacity_prompt=mentor.pending_capacity_request is not None,
             domains=[category.name for category in mentor.domains],
             tags=[tag.name for tag in mentor.tags],
             about=mentor.about or "",
             availability=mentor.availability or "",
-            proofs=[mentor.profile_url, *(d.original_filename for d in _documents(user))],
+            proofs=[mentor.profile_url, *(d.original_filename for d in sorted_documents(user))],
         )
     return UserOut(
         id=user.id,

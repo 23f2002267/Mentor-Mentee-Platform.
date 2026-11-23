@@ -4,7 +4,17 @@ The guidance categories and tags are inserted into the database by the first mig
 That migration keeps its own copy of these lists, and a test checks the two stay identical.
 """
 
-from app.models.enums import AcademicLevel, Industry, MentorLogCategory, PrimaryCategory, RejectionReason, Sentiment, TagGroup
+from app.models.enums import (
+    AcademicLevel,
+    EndReason,
+    EscalationWants,
+    Industry,
+    MentorLogCategory,
+    PrimaryCategory,
+    RejectionReason,
+    Sentiment,
+    TagGroup,
+)
 
 # The frontend's labels for academic levels (AcademicLevel in enums.js).
 ACADEMIC_LEVEL_LABELS: dict[AcademicLevel, str] = {
@@ -86,4 +96,19 @@ LOG_CATEGORY_LABELS: dict[MentorLogCategory, str] = {
     MentorLogCategory.POSITIVE: "Positive",
     MentorLogCategory.NEEDS_ATTENTION: "Needs Attention / Negative",
     MentorLogCategory.PROGRESS: "Overall Progress Tracking",
+}
+
+# The frontend's labels for end-of-mentorship reasons (EndReason in enums.js).
+END_REASON_LABELS: dict[EndReason, str] = {
+    EndReason.GOALS_COMPLETED: "Goals Successfully Completed",
+    EndReason.SCOPE_MISMATCH: "Irreconcilable Scope Mismatch",
+    EndReason.INACTIVE_COMMUNICATION: "Inactive Communication",
+    EndReason.MENTOR_UNAVAILABLE: "Mentor Unavailable",
+}
+
+# What the person raising a conflict wants, as the frontend's conflict table shows it.
+ESCALATION_WANTS_LABELS: dict[EscalationWants, str] = {
+    EscalationWants.COMPLETION: "Completion",
+    EscalationWants.CANCELLATION: "Cancellation",
+    EscalationWants.CHANGE_MENTOR: "Change Mentor",
 }

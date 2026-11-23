@@ -46,7 +46,7 @@ class MentorProfileOut(BaseModel):
     about: str
     availability: str
     proofs: list[str]  # the profile link, then the uploaded file names
-    capacity_prompt: bool = False  # the extra-capacity prompt arrives in Sprint 2
+    capacity_prompt: bool = False  # an admin asked this mentor to take one more mentee (S2-8)
 
 
 class UserOut(BaseModel):

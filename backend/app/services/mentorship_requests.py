@@ -19,8 +19,7 @@ from app.models import Escalation, MenteeProfile, MentorProfile, Mentorship, Use
 from app.models.common import utcnow
 from app.models.enums import AccountStatus, EscalationStatus, EscalationType, MentorshipStatus, UserRole
 from app.schemas.matching import ContactOut, MatchOut, RequestOut
-from app.services.matching import active_count, mentee_card, mentor_card
-from app.services.escalations import open_stalled_request
+from app.services.matching import active_count, has_active_mentorship, mentee_card, mentor_card, open_stalled_request
 from app.services.notifications import notify, notify_admins
 
 MAX_OPEN_REQUESTS = 3
@@ -48,12 +47,6 @@ def _requests_of(session: Session, column, user_id: uuid.UUID) -> list[Mentorshi
     )
 
 
-def _has_active(session: Session, mentee_id: uuid.UUID) -> bool:
-    return session.scalar(
-        select(Mentorship.id).where(Mentorship.mentee_id == mentee_id, Mentorship.status == MentorshipStatus.ACTIVE)
-    ) is not None
-
-
 def list_requests(session: Session, user: User) -> list[Mentorship]:
     """A mentee's open requests, or the open requests a mentor has received."""
     column = Mentorship.mentor_id if user.role == UserRole.MENTOR else Mentorship.mentee_id
@@ -64,7 +57,7 @@ def send(session: Session, mentee_user: User, mentor_id: uuid.UUID, message: str
     # Lock the mentee's row, so two requests sent at the same moment are checked one after the other
     # and can't get past the limit of 3 together (V-17).
     session.scalar(select(MenteeProfile).where(MenteeProfile.user_id == mentee_user.id).with_for_update())
-    if _has_active(session, mentee_user.id):
+    if has_active_mentorship(session, mentee_user.id):
         raise AppError(409, "ALREADY_MATCHED", "You already have an active mentor.")
     mentor = session.get(MentorProfile, mentor_id)
     if mentor is None or mentor.user.status != AccountStatus.VERIFIED:
@@ -148,7 +141,7 @@ def activate(session: Session, mentorship: Mentorship, mentor_user: User, resolv
     mentee_user = mentorship.mentee.user
     if mentee_user.status != AccountStatus.VERIFIED:
         raise AppError(409, "MENTEE_UNAVAILABLE", "This mentee's account is no longer active.")
-    if _has_active(session, mentee_user.id):
+    if has_active_mentorship(session, mentee_user.id):
         raise AppError(409, "MENTEE_ALREADY_MATCHED", "This mentee already has a mentor.")
 
     now = utcnow()
@@ -156,14 +149,8 @@ def activate(session: Session, mentorship: Mentorship, mentor_user: User, resolv
         if other is not mentorship:  # a mentee has one mentor, so their other requests lapse
             other.status = MentorshipStatus.WITHDRAWN
             other.responded_at = now
-    stalled = session.scalars(
-        select(Escalation).where(
-            Escalation.mentee_id == mentee_user.id,
-            Escalation.type == EscalationType.STALLED,
-            Escalation.status == EscalationStatus.OPEN,
-        )
-    )
-    for escalation in stalled:
+    escalation = open_stalled_request(session, mentee_user.id)  # at most one is open per mentee (R-16)
+    if escalation is not None:
         escalation.status = EscalationStatus.RESOLVED
         escalation.resolved_by = resolved_by
         escalation.resolved_at = now
@@ -220,7 +207,7 @@ def active_matches(session: Session, user: User) -> list[Mentorship]:
 def ask_admin(session: Session, mentee_user: User, topic: str, message: str) -> Escalation:
     """"Ask Admin for Mentor": only with no mentor, no open requests and nothing already waiting (R-09)."""
     session.scalar(select(MenteeProfile).where(MenteeProfile.user_id == mentee_user.id).with_for_update())
-    if _has_active(session, mentee_user.id):
+    if has_active_mentorship(session, mentee_user.id):
         raise AppError(409, "ALREADY_MATCHED", "You already have an active mentor.")
     if _requests_of(session, Mentorship.mentee_id, mentee_user.id):
         raise AppError(409, "OPEN_REQUESTS_EXIST", "Withdraw your open requests before asking an admin.")

@@ -15,11 +15,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import AppError
-from app.models import MenteeProfile, MentorProfile, Mentorship, MentorshipSession, SessionFeedback, SessionLog, User
+from app.models import EndRequest, Escalation, MenteeProfile, MentorProfile, Mentorship, MentorshipSession, SessionFeedback, SessionLog, User
 from app.models.common import utcnow
 from app.models.enums import AccountStatus, MentorshipStatus, SessionStatus
-from app.reference import LOG_CATEGORY_LABELS, SENTIMENT_LABELS
-from app.schemas.sessions import FeedbackEntryOut, FeedbackIn, FeedbackOut, LogIn, LogOut, SessionIn, SessionOut
+from app.reference import END_REASON_LABELS, LOG_CATEGORY_LABELS, SENTIMENT_LABELS
+from app.schemas.mentorship import FeedbackEntryOut, FeedbackIn, FeedbackOut, LogIn, LogOut, SessionIn, SessionOut
 from app.services.notifications import notify
 
 # Each scheduled session notifies the mentee, so this caps how many a mentor can queue up at once (V-28).
@@ -155,7 +155,7 @@ def add_log(session: Session, mentor_user: User, session_id: uuid.UUID, data: Lo
 def feedback_entries(session: Session, user: User) -> list[FeedbackEntryOut]:
     """Written feedback from both sides of a person's mentorships, newest first (US-13, S2-4).
 
-    Covers session feedback and meeting logs. End-of-mentorship feedback joins in Sprint 2 with end requests.
+    Covers session feedback, meeting logs and end-of-mentorship feedback.
     """
     mentorships = session.scalars(
         select(Mentorship).where(
@@ -163,7 +163,7 @@ def feedback_entries(session: Session, user: User) -> list[FeedbackEntryOut]:
             Mentorship.status.in_([MentorshipStatus.ACTIVE, MentorshipStatus.ENDED]),
         )
         .options(*_PEOPLE, selectinload(Mentorship.sessions).options(*_NOTES))
-    )
+    ).all()
     entries = []
     for mentorship in mentorships:
         mentee, mentor = mentorship.mentee.user, mentorship.mentor.user
@@ -180,4 +180,30 @@ def feedback_entries(session: Session, user: User) -> list[FeedbackEntryOut]:
                     text=item.log.notes, at=item.log.submitted_at,
                     context=f"Meeting log for {item.topic}", label=LOG_CATEGORY_LABELS[item.log.category],
                 ))
+
+    # End-of-mentorship feedback: the request's exit feedback and the other side's answer (S2-5).
+    people = {m.id: (m.mentee.user, m.mentor.user) for m in mentorships}
+    requests = session.scalars(select(EndRequest).where(EndRequest.mentorship_id.in_(people))).all()
+    disputed = set(  # answered with a dispute: a conflict raised by the other side, not the one who asked
+        session.scalars(
+            select(Escalation.end_request_id)
+            .join(EndRequest, Escalation.end_request_id == EndRequest.id)
+            .where(EndRequest.mentorship_id.in_(people), Escalation.author_id != EndRequest.initiated_by)
+        )
+    )
+    for request in requests:
+        mentee, mentor = people[request.mentorship_id]
+        asked, answered = (mentee, mentor) if request.initiated_by == mentee.id else (mentor, mentee)
+        entries.append(FeedbackEntryOut(
+            id=f"{request.id}-exit", author_id=asked.id, author_name=asked.full_name, author_role=asked.role,
+            text=request.exit_feedback, at=request.requested_at,
+            context="Request to end mentorship", label=END_REASON_LABELS[request.reason],
+        ))
+        if request.response_feedback:
+            entries.append(FeedbackEntryOut(
+                id=f"{request.id}-response", author_id=answered.id, author_name=answered.full_name,
+                author_role=answered.role, text=request.response_feedback,
+                at=request.confirmed_at or request.requested_at, context="Response to end request",
+                label="Disputed" if request.id in disputed else "Confirmed",
+            ))
     return sorted(entries, key=lambda entry: entry.at, reverse=True)

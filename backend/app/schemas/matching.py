@@ -6,11 +6,11 @@ LinkedIn) are left out on purpose: they are revealed only for an ACTIVE match (U
 
 import uuid
 from datetime import datetime
-from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from app.models.enums import AcademicLevel, MentorshipStatus
+from app.schemas.common import trimmed
 from app.schemas.users import NeedOut
 
 
@@ -52,7 +52,7 @@ class MenteeCardOut(BaseModel):
 
 class RequestIn(BaseModel):
     mentor_id: uuid.UUID
-    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    message: trimmed(200)
 
 
 class RequestOut(BaseModel):
@@ -83,5 +83,5 @@ class MatchOut(BaseModel):
 
 
 class AskAdminIn(BaseModel):
-    topic: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
-    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    topic: trimmed(150)
+    message: trimmed(2000)

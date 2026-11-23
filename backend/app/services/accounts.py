@@ -36,7 +36,7 @@ from app.models.enums import AcademicLevel, AccountStatus, DocumentType, Industr
 from app.reference import ALL_TAGS, DOMAIN_TO_TAGS, INDUSTRY_BY_LABEL, MENTOR_DOMAINS, OTHER
 from app.schemas.auth import MentorRegistrationIn
 from app.services.notifications import notify_admins
-from app.services.otp import issue_code, seconds_until_resend, verify_code
+from app.services.otp import issue_code, latest_code, seconds_until_resend, verify_code
 from app.services.storage import LocalStorage, clean_filename, save_document
 from app.services.users import find_user, latest_review_action
 
@@ -90,14 +90,7 @@ def industry_from_label(label: str | None) -> Industry:
 
 
 def _latest_registration_code(session: Session, user: User | None) -> OtpCode | None:
-    if user is None or user.id is None:
-        return None
-    return session.scalar(
-        select(OtpCode)
-        .where(OtpCode.user_id == user.id, OtpCode.purpose == OtpPurpose.REGISTRATION)
-        .order_by(OtpCode.created_at.desc())
-        .limit(1)
-    )
+    return None if user is None or user.id is None else latest_code(session, user, OtpPurpose.REGISTRATION)
 
 
 def _ensure_code_can_be_sent(session: Session, user: User | None) -> None:

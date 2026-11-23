@@ -3,10 +3,10 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.models.enums import AccountStatus
-from app.schemas.common import Email, HttpUrl, Name, OtpCodeText, Password
+from app.schemas.common import Email, HttpUrl, Name, OtpCodeText, Password, trimmed
 from app.schemas.users import UserOut
 
 
@@ -34,7 +34,7 @@ class MentorRegistrationIn(BaseModel):
     password: Password | None = Field(
         default=None, description="At least 8 characters. If left out, a temporary password is emailed (D-02)."
     )
-    current_role: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+    current_role: trimmed(150)
     profile_url: HttpUrl
     domains: list[str] = Field(min_length=1, description="Mentoring domains, such as \"Tech / AI\"")
     years_experience: int = Field(ge=0, le=60)

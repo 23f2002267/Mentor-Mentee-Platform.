@@ -10,7 +10,7 @@ from app.models.enums import AccountStatus, DocumentType, PrimaryCategory, UserR
 from app.reference import OTHER
 from app.schemas.profiles import MenteeProfileChanges, MentorProfileChanges, ProfileUpdateIn
 from app.services.accounts import category, industry_from_label, mentor_domains, tags_named
-from app.services.escalations import has_other_need, queue_for_manual_matching
+from app.services.matching import has_other_need, queue_for_manual_matching
 from app.services.notifications import admin_review_link, notify_admins
 from app.services.storage import LocalStorage, clean_filename, save_document, save_photo_from_data_url
 

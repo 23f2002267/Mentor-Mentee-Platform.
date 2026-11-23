@@ -32,11 +32,10 @@ from app.schemas.admin import ActionOut, AdminUserDetail, AdminUserRow, Mentorsh
 from app.schemas.users import DocumentOut
 from app.services.accounts import industry_from_label
 from app.services.email import Email, account_approved_email, account_rejected_email, account_restricted_email
-from app.services.escalations import open_stalled_request, queue_for_manual_matching
-from app.services.matching import active_counts
+from app.services.matching import active_counts, open_stalled_request, queue_for_manual_matching
 from app.services.notifications import notify
 from app.services.sessions import feedback_entries
-from app.services.users import build_user_out, review_feedback_map
+from app.services.users import build_user_out, first_name, review_feedback_map, sorted_documents
 
 ALLOWED_FROM = {
     AdminActionType.APPROVE: {AccountStatus.UNDER_REVIEW},
@@ -199,7 +198,7 @@ def account_detail(session: Session, request: Request, user: User) -> AdminUserD
     return AdminUserDetail(
         **build_user_out(session, user, request).model_dump(),
         **extras,
-        documents=[DocumentOut.model_validate(d, from_attributes=True) for d in sorted(user.documents, key=lambda d: d.uploaded_at)],
+        documents=[DocumentOut.model_validate(d, from_attributes=True) for d in sorted_documents(user)],
         mentorships=[
             MentorshipSummary(
                 id=m.id,
@@ -228,10 +227,6 @@ def account_detail(session: Session, request: Request, user: User) -> AdminUserD
 
 # ---------- Decisions ----------
 
-def _first_name(user: User) -> str:
-    return user.full_name.split()[0] if user.full_name.strip() else "there"
-
-
 def approve(session: Session, admin: User, user: User) -> Email:
     check_decision(user, AdminActionType.APPROVE)
     user.status = AccountStatus.VERIFIED
@@ -242,7 +237,7 @@ def approve(session: Session, admin: User, user: User) -> Email:
     if user.mentee_profile is not None:
         queue_for_manual_matching(session, user.mentee_profile)
     session.commit()
-    return account_approved_email(user.email, _first_name(user))
+    return account_approved_email(user.email, first_name(user.full_name))
 
 
 def reject(session: Session, admin: User, user: User, reason_text: str, feedback: str) -> Email:
@@ -251,7 +246,7 @@ def reject(session: Session, admin: User, user: User, reason_text: str, feedback
     user.status = AccountStatus.REJECTED
     session.add(AdminAction(admin=admin, target_user=user, action=AdminActionType.REJECT, reason=reason, feedback=feedback))
     session.commit()
-    return account_rejected_email(user.email, _first_name(user), REJECTION_REASON_LABELS[reason], feedback)
+    return account_rejected_email(user.email, first_name(user.full_name), REJECTION_REASON_LABELS[reason], feedback)
 
 
 def _close_open_requests(session: Session, admin: User, user: User) -> None:
@@ -287,7 +282,7 @@ def restrict(session: Session, admin: User, user: User, reason_text: str, feedba
     session.add(AdminAction(admin=admin, target_user=user, action=AdminActionType.RESTRICT, reason=reason, feedback=feedback))
     _close_open_requests(session, admin, user)
     session.commit()
-    return account_restricted_email(user.email, _first_name(user), REJECTION_REASON_LABELS[reason], feedback)
+    return account_restricted_email(user.email, first_name(user.full_name), REJECTION_REASON_LABELS[reason], feedback)
 
 
 def lift_restriction(session: Session, admin: User, user: User) -> None:

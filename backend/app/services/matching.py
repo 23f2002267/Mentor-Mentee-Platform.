@@ -1,4 +1,5 @@
-"""The mentor directory and match percentage (S1-7), plus the cards both sides see before a match."""
+"""The mentor directory and match percentage (S1-7), the cards both sides see before a match, and the queue of
+mentees waiting for an admin to pair them by hand (R-06)."""
 
 import uuid
 from collections.abc import Iterable
@@ -8,9 +9,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import AppError
-from app.models import MenteeProfile, MentorProfile, Mentorship, User
-from app.models.enums import AccountStatus, MentorshipStatus
-from app.reference import INDUSTRY_LABELS
+from app.models import Escalation, MenteeProfile, MentorProfile, Mentorship, User
+from app.models.enums import AccountStatus, EscalationStatus, EscalationType, MentorshipStatus
+from app.reference import INDUSTRY_LABELS, OTHER
 from app.schemas.matching import MenteeCardOut, MenteeCardProfile, MentorCardOut, MentorCardProfile
 from app.schemas.users import NeedOut
 from app.services.users import photo_link
@@ -131,3 +132,44 @@ def mentor_details(session: Session, request: Request, viewer: User, mentor_id: 
     if mentor is None:
         raise AppError(404, "NOT_FOUND", "Mentor not found.")
     return mentor_card(request, mentor, active_count(session, mentor_id), _percent_for(viewer, mentor, None))
+
+
+def has_active_mentorship(session: Session, mentee_id: uuid.UUID) -> bool:
+    return session.scalar(
+        select(Mentorship.id).where(Mentorship.mentee_id == mentee_id, Mentorship.status == MentorshipStatus.ACTIVE)
+    ) is not None
+
+
+def open_stalled_request(session: Session, mentee_id: uuid.UUID) -> Escalation | None:
+    return session.scalar(
+        select(Escalation).where(
+            Escalation.mentee_id == mentee_id,
+            Escalation.type == EscalationType.STALLED,
+            Escalation.status == EscalationStatus.OPEN,
+        )
+    )
+
+
+def has_other_need(mentee: MenteeProfile) -> bool:
+    return any(need.category.name == OTHER for need in mentee.needs)
+
+
+def queue_for_manual_matching(session: Session, mentee: MenteeProfile) -> Escalation | None:
+    """A mentee whose need is "Other" skips automatic matching and waits for an admin (R-06).
+
+    Does nothing if the mentee has no "Other" need, already has a mentor, or is already waiting.
+    """
+    if not has_other_need(mentee) or open_stalled_request(session, mentee.user_id) is not None:
+        return None
+    if has_active_mentorship(session, mentee.user_id):
+        return None
+    escalation = Escalation(
+        type=EscalationType.STALLED,
+        mentee=mentee,
+        author=mentee.user,
+        requested_topic=OTHER,
+        reason="Needs manual matching",
+        message=mentee.other_description,
+    )
+    session.add(escalation)
+    return escalation

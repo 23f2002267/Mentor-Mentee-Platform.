@@ -18,7 +18,14 @@ def _normalise_email(value: str) -> str:
 Email = Annotated[str, Field(max_length=254), AfterValidator(_normalise_email)]
 Password = Annotated[str, Field(min_length=8, max_length=128)]
 OtpCodeText = Annotated[str, Field(pattern=r"^\d{6}$", description="The 6-digit code from the email")]
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+
+def trimmed(max_length: int, min_length: int | None = 1):
+    """A string with spaces trimmed from both ends and a length between `min_length` and `max_length`."""
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length)]
+
+
+Name = trimmed(120)
 HttpUrl = Annotated[
     str,
     StringConstraints(strip_whitespace=True, max_length=500, pattern=r"^https?://\S+\.\S+"),

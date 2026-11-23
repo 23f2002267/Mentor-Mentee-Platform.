@@ -50,7 +50,7 @@ def check_code(otp: OtpCode | None, code: str, now: datetime) -> str | None:
     return None
 
 
-def _latest(session: Session, user: User, purpose: OtpPurpose) -> OtpCode | None:
+def latest_code(session: Session, user: User, purpose: OtpPurpose) -> OtpCode | None:
     return session.scalar(
         select(OtpCode)
         .where(OtpCode.user_id == user.id, OtpCode.purpose == purpose)
@@ -63,7 +63,7 @@ def issue_code(session: Session, user: User, purpose: OtpPurpose) -> tuple[str, 
     """Create a new code for `user`, replacing any unused one. Raises if they asked again too soon."""
     settings = get_settings()
     now = utcnow()
-    latest = _latest(session, user, purpose)
+    latest = latest_code(session, user, purpose)
     wait = seconds_until_resend(latest, now)
     if wait:
         raise AppError(429, "OTP_RESEND_TOO_SOON", f"Please wait {wait} seconds before asking for a new code.")
@@ -91,7 +91,7 @@ ERROR_MESSAGES = {
 def verify_code(session: Session, user: User, purpose: OtpPurpose, code: str) -> None:
     """Accept the code and mark it used, or raise. A wrong guess is counted and saved before raising."""
     now = utcnow()
-    otp = _latest(session, user, purpose)
+    otp = latest_code(session, user, purpose)
     problem = check_code(otp, code, now)
     if problem == "OTP_INVALID":
         otp.attempts += 1
