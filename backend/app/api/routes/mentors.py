@@ -3,18 +3,14 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Query, Request
 
-from app.api.deps import Db, require_verified_role
+from app.api.deps import Db, MenteeOrAdmin
 from app.api.openapi import errors
-from app.models import User
-from app.models.enums import UserRole
 from app.schemas.matching import MentorCardOut
 from app.services import matching
 
 router = APIRouter(prefix="/mentors", tags=["Matching"])
-
-MenteeOrAdmin = Annotated[User, Depends(require_verified_role(UserRole.MENTEE, UserRole.ADMIN))]
 
 
 @router.get("", response_model=list[MentorCardOut], summary="Available mentors, best match first")

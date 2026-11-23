@@ -2,24 +2,19 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, File, Form, Request, UploadFile
 
-from app.api.deps import CurrentUser, Db, Storage, require_verified_role
+from app.api.deps import CurrentUser, Db, MenteeOrMentor, Storage, VerifiedMentor
 from app.api.openapi import errors
-from app.models import User
-from app.models.enums import UserRole
-from app.schemas.matching import MatchOut
-from app.services import mentorship_requests
 from app.models.enums import DocumentType
+from app.schemas.matching import MatchOut
 from app.schemas.profiles import ProfileUpdateIn
 from app.schemas.users import DocumentOut, UserOut
-from app.services import profiles
+from app.services import capacity, mentorship_requests, profiles
 from app.services.storage import MAX_DOCUMENT_BYTES
-from app.services.users import build_user_out
+from app.services.users import build_user_out, sorted_documents
 
 router = APIRouter(prefix="/me", tags=["Profile"])
-
-MenteeOrMentor = Annotated[User, Depends(require_verified_role(UserRole.MENTEE, UserRole.MENTOR))]
 
 
 @router.patch("/profile", response_model=UserOut, summary="Edit my profile", openapi_extra=errors(NO_PROFILE=400, DUPLICATE_NEED=422, ONE_PRIMARY_NEED=422, INVALID_CATEGORY=422, INVALID_DOMAIN=422, INVALID_INDUSTRY=422, INVALID_TAG=422, INVALID_PHOTO=422, PHOTO_TOO_LARGE=422))
@@ -27,6 +22,20 @@ def update_profile(body: ProfileUpdateIn, user: CurrentUser, db: Db, storage: St
     """Allowed while the account is under review or rejected too. Email, roll number and graduation year can't change."""
     profiles.update_profile(db, storage, user, body)
     return build_user_out(db, user, request)
+
+
+@router.post("/capacity-request/accept", response_model=UserOut, summary="Take one more mentee (mentors)", tags=["Extra capacity"], openapi_extra=errors(NO_CAPACITY_REQUEST=404))
+def accept_capacity_request(mentor: VerifiedMentor, db: Db, request: Request) -> UserOut:
+    """Answers an admin's prompt (US-09): the mentor's capacity goes up by 1 at once and the admins are told."""
+    capacity.answer(db, mentor, accept=True)
+    return build_user_out(db, mentor, request)
+
+
+@router.post("/capacity-request/decline", response_model=UserOut, summary="Decline taking one more mentee (mentors)", tags=["Extra capacity"], openapi_extra=errors(NO_CAPACITY_REQUEST=404))
+def decline_capacity_request(mentor: VerifiedMentor, db: Db, request: Request) -> UserOut:
+    """Answers an admin's prompt: the capacity stays as it is and the admins are told."""
+    capacity.answer(db, mentor, accept=False)
+    return build_user_out(db, mentor, request)
 
 
 @router.post("/resubmit", response_model=UserOut, summary="Send a rejected registration for review again", openapi_extra=errors(NOT_REJECTED=409))
@@ -37,7 +46,7 @@ def resubmit(user: CurrentUser, db: Db, request: Request) -> UserOut:
 
 @router.get("/documents", response_model=list[DocumentOut], summary="My uploaded documents")
 def list_documents(user: CurrentUser) -> list[DocumentOut]:
-    return [DocumentOut.model_validate(d, from_attributes=True) for d in sorted(user.documents, key=lambda d: d.uploaded_at)]
+    return [DocumentOut.model_validate(d, from_attributes=True) for d in sorted_documents(user)]
 
 
 @router.post("/documents", status_code=201, response_model=DocumentOut, summary="Upload a verification document", openapi_extra=errors(NO_PROFILE=400, TOO_MANY_DOCUMENTS=409, INVALID_DOCUMENT_TYPE=422, INVALID_FILE=422, INVALID_FILE_TYPE=422, FILE_TOO_LARGE=422))

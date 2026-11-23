@@ -2,14 +2,13 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
+from app.api.deps import Db
 from app.core.config import get_settings
-from app.db.session import get_db
 
 router = APIRouter(tags=["Health"])
 
@@ -22,7 +21,7 @@ class HealthOut(BaseModel):
 
 
 @router.get("/health", response_model=HealthOut, summary="Check that the API is running")
-def health(db: Session = Depends(get_db)) -> HealthOut:
+def health(db: Db) -> HealthOut:
     """Always answers while the API is up. `database` says whether a test query succeeded."""
     settings = get_settings()
     try:

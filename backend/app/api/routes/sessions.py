@@ -1,20 +1,15 @@
 """Mentoring sessions, feedback and meeting logs (S2-1 to S2-3, built ahead of plan)."""
 
 import uuid
-from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
-from app.api.deps import Db, VerifiedMentee, VerifiedMentor, require_verified_role
+from app.api.deps import Db, MenteeOrMentor, VerifiedMentee, VerifiedMentor
 from app.api.openapi import errors
-from app.models import User
-from app.models.enums import UserRole
-from app.schemas.sessions import FeedbackIn, LogIn, SessionIn, SessionOut
+from app.schemas.mentorship import FeedbackIn, LogIn, SessionIn, SessionOut
 from app.services import sessions
 
 router = APIRouter(prefix="/sessions", tags=["Sessions"])
-
-MenteeOrMentor = Annotated[User, Depends(require_verified_role(UserRole.MENTEE, UserRole.MENTOR))]
 
 
 @router.get("", response_model=list[SessionOut], summary="My sessions")

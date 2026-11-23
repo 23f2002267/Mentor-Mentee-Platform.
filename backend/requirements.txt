@@ -6,3 +6,4 @@ psycopg[binary]==3.3.9
 pydantic-settings==2.16.3
 PyYAML==6.0.3
 python-multipart==0.0.33
+celery[redis]==5.7.0  # the scheduled jobs (app/worker.py); the API runs without it

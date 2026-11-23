@@ -1,7 +1,7 @@
 """In-app notifications (S1-11)."""
 
-from datetime import datetime
 import uuid
+from datetime import datetime
 
 from fastapi import APIRouter
 from pydantic import BaseModel

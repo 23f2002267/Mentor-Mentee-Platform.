@@ -90,12 +90,12 @@ async def _http_error(request: Request, exc: StarletteHTTPException) -> JSONResp
     )
 
 
+INTERNAL_ERROR_BODY = error_body("INTERNAL_ERROR", "Something went wrong on our side. Please try again.")
+
+
 async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
     logger.exception("Unhandled error on %s %s", request.method, request.url.path)
-    return JSONResponse(
-        status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
-        content=error_body("INTERNAL_ERROR", "Something went wrong on our side. Please try again."),
-    )
+    return JSONResponse(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, content=INTERNAL_ERROR_BODY)
 
 
 # PostgreSQL stops one of two transactions that lock the same rows in opposite orders (40P01) or that
@@ -110,9 +110,6 @@ async def _database_error(request: Request, exc: DBAPIError) -> JSONResponse:
             content=error_body("TRY_AGAIN", "Someone else changed this at the same moment. Please try again."),
         )
     return await _unhandled_error(request, exc)
-
-
-INTERNAL_ERROR_BODY = error_body("INTERNAL_ERROR", "Something went wrong on our side. Please try again.")
 
 
 class CatchUnexpectedErrors:

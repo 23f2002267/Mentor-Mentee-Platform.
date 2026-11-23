@@ -4,12 +4,28 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Query, Request
+from fastapi.responses import FileResponse
 
-from app.api.deps import AdminUser, Db
+from app.api.deps import AdminUser, Db, Storage
 from app.api.openapi import errors
-from app.models.enums import AcademicLevel, AccountStatus, UserRole
-from app.schemas.admin import AdminUserDetail, AdminUserRow, AssignIn, DecisionIn, EscalationOut, OverviewOut
-from app.services import admin_accounts, admin_pairing
+from app.core.errors import AppError
+from app.db.session import SessionLocal
+from app.models import ComplianceReport
+from app.models.enums import AcademicLevel, AccountStatus, ReportStatus, UserRole
+from app.schemas.admin import (
+    AdminUserDetail,
+    AdminUserRow,
+    AnalyticsOut,
+    AssignIn,
+    CapacityPromptIn,
+    CapacityRequestOut,
+    DecisionIn,
+    EscalationOut,
+    OverviewOut,
+    ReportIn,
+    ReportOut,
+)
+from app.services import admin_accounts, admin_pairing, analytics, capacity, reports
 from app.services.email import send_email
 
 router = APIRouter(prefix="/admin", tags=["Admin: accounts"])
@@ -79,7 +95,8 @@ def overview(admin: AdminUser, db: Db) -> OverviewOut:
 
 @router.get("/escalations", response_model=list[EscalationOut], summary="Open requests for the admin team", tags=["Admin: pairing"])
 def list_escalations(admin: AdminUser, db: Db, request: Request) -> list[EscalationOut]:
-    """Oldest first. In Sprint 1 these are STALLED mentees waiting for a manual pairing; CONFLICT ones come in Sprint 2."""
+    """Oldest first. STALLED: a mentee waiting for a manual pairing. CONFLICT: a disputed or expired request to end
+    a mentorship, with the mentor's name and what the person raising it wants."""
     return admin_pairing.open_escalations(db, request)
 
 
@@ -89,7 +106,69 @@ def assign_mentor(escalation_id: uuid.UUID, body: AssignIn, admin: AdminUser, db
     return admin_pairing.escalation_out(db, request, admin_pairing.assign(db, admin, escalation_id, body.mentor_id))
 
 
-@router.post("/escalations/{escalation_id}/reject", response_model=EscalationOut, summary="Reject a request", tags=["Admin: pairing"], openapi_extra=errors(NOT_FOUND=404, ESCALATION_CLOSED=409, INVALID_REASON=422))
+@router.post("/escalations/{escalation_id}/resolve", response_model=EscalationOut, summary="Resolve a conflict", tags=["Admin: pairing"], openapi_extra=errors(NOT_FOUND=404, ESCALATION_CLOSED=409, NOT_CONFLICT=409, TRY_AGAIN=409))
+def resolve_conflict(escalation_id: uuid.UUID, admin: AdminUser, db: Db, request: Request) -> EscalationOut:
+    """CONFLICT only: ends the mentorship, closes its open end requests and notifies both people. A mentee whose
+    need is "Other" goes back to the manual-matching queue; anyone else can look for a new mentor."""
+    return admin_pairing.escalation_out(db, request, admin_pairing.resolve(db, admin, escalation_id))
+
+
+@router.post("/escalations/{escalation_id}/reject", response_model=EscalationOut, summary="Reject a request", tags=["Admin: pairing"], openapi_extra=errors(NOT_FOUND=404, ESCALATION_CLOSED=409, INVALID_REASON=422, TRY_AGAIN=409))
 def reject_escalation(escalation_id: uuid.UUID, body: DecisionIn, admin: AdminUser, db: Db, request: Request) -> EscalationOut:
-    """The person who raised it is notified with the feedback."""
+    """The person who raised it is notified with the feedback. For a CONFLICT, the request to end the mentorship is
+    withdrawn and the mentorship stays active."""
     return admin_pairing.escalation_out(db, request, admin_pairing.reject(db, admin, escalation_id, body.reason, body.feedback))
+
+
+@router.post("/capacity-requests", status_code=201, response_model=CapacityRequestOut, summary="Ask a full mentor to take one more mentee", tags=["Admin: capacity"], openapi_extra=errors(NOT_FOUND=404, MENTOR_UNAVAILABLE=409, MENTOR_HAS_ROOM=409, MENTORS_AVAILABLE=409, CAPACITY_REQUEST_EXISTS=409, TRY_AGAIN=409))
+def prompt_for_capacity(body: CapacityPromptIn, admin: AdminUser, db: Db) -> CapacityRequestOut:
+    """Only when no verified mentor has a free slot, and only to a verified mentor who is full (US-09). The mentor
+    sees the prompt on their dashboard and opts in or declines."""
+    return CapacityRequestOut.model_validate(capacity.prompt(db, admin, body.mentor_id), from_attributes=True)
+
+
+@router.get("/analytics", response_model=AnalyticsOut, summary="Weekly charts", tags=["Admin: overview"])
+def analytics_charts(
+    admin: AdminUser,
+    db: Db,
+    weeks: Annotated[int, Query(ge=1, le=52, description="How many weeks, ending with the current one")] = 8,
+) -> AnalyticsOut:
+    """Signups and sessions per week, and the mentee status pie chart, for the admin overview (S2-10)."""
+    return analytics.analytics(db, weeks)
+
+
+def report_out(report: ComplianceReport) -> ReportOut:
+    return ReportOut(
+        id=report.id,
+        period_start=report.period_start,
+        period_end=report.period_end,
+        status=report.status,
+        created_at=report.created_at,
+        completed_at=report.completed_at,
+        scheduled=report.requested_by is None,
+    )
+
+
+@router.post("/reports", status_code=202, response_model=ReportOut, summary="Ask for a compliance report", tags=["Admin: reports"], openapi_extra=errors(INVALID_PERIOD=422))
+def request_report(body: ReportIn, admin: AdminUser, db: Db, storage: Storage, background: BackgroundTasks) -> ReportOut:
+    """Builds a CSV of mentorship health, meeting frequency and qualitative progress for the period, after the
+    response (S2-11). The admin is notified when it is ready; then download it from `/reports/{id}/file`."""
+    report = reports.request_report(db, admin, body.period_start, body.period_end)
+    background.add_task(reports.run_in_background, SessionLocal, storage, report.id)
+    return report_out(report)
+
+
+@router.get("/reports", response_model=list[ReportOut], summary="Compliance reports", tags=["Admin: reports"])
+def list_reports(admin: AdminUser, db: Db) -> list[ReportOut]:
+    """Newest first: the latest 50, including the monthly ones the scheduled job makes."""
+    return [report_out(report) for report in reports.list_reports(db)]
+
+
+@router.get("/reports/{report_id}/file", summary="Download a compliance report", tags=["Admin: reports"], response_class=FileResponse, openapi_extra=errors(NOT_FOUND=404, REPORT_NOT_READY=409))
+def download_report(report_id: uuid.UUID, admin: AdminUser, db: Db, storage: Storage) -> FileResponse:
+    """The CSV, once the report is DONE."""
+    report = reports.get_report(db, report_id)
+    if report.status != ReportStatus.DONE or not storage.exists(report.file_url):
+        raise AppError(409, "REPORT_NOT_READY", "This report isn't ready yet, or it failed.")
+    name = f"compliance-report-{report.period_start.isoformat()}-to-{report.period_end.isoformat()}.csv"
+    return FileResponse(storage.path(report.file_url), media_type="text/csv", filename=name)

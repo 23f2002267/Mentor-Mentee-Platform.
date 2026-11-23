@@ -1,20 +1,15 @@
 """Mentor requests (S1-8)."""
 
 import uuid
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 
-from app.api.deps import Db, VerifiedMentee, VerifiedMentor, require_verified_role
+from app.api.deps import Db, MenteeOrMentor, VerifiedMentee, VerifiedMentor
 from app.api.openapi import errors
-from app.models import User
-from app.models.enums import UserRole
 from app.schemas.matching import AskAdminIn, RequestIn, RequestOut
 from app.services import mentorship_requests as requests
 
 router = APIRouter(prefix="/mentorship-requests", tags=["Matching"])
-
-MenteeOrMentor = Annotated[User, Depends(require_verified_role(UserRole.MENTEE, UserRole.MENTOR))]
 
 
 @router.post("", status_code=201, response_model=RequestOut, summary="Ask a mentor to mentor me", openapi_extra=errors(NOT_FOUND=404, ALREADY_MATCHED=409, ALREADY_REQUESTED=409, TOO_MANY_REQUESTS=409, MENTOR_AT_CAPACITY=409))

@@ -26,20 +26,16 @@ from app.schemas.users import UserOut
 from app.services import accounts
 from app.services.email import otp_email, send_email, temporary_password_email
 from app.services.storage import MAX_DOCUMENT_BYTES
-from app.services.users import build_user_out
+from app.services.users import build_user_out, first_name
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
-
-
-def _first_name(full_name: str) -> str:
-    return full_name.split()[0] if full_name.strip() else "there"
 
 
 def _code_sent(background: BackgroundTasks, sent: accounts.CodeSent) -> CodeSentOut:
     settings = get_settings()
     if sent.code is not None:  # no code means the one emailed moments ago is still in use
         background.add_task(
-            send_email, otp_email(sent.user.email, _first_name(sent.user.full_name), sent.code, settings.otp_valid_minutes)
+            send_email, otp_email(sent.user.email, first_name(sent.user.full_name), sent.code, settings.otp_valid_minutes)
         )
     return CodeSentOut(
         email=sent.user.email,
@@ -124,7 +120,7 @@ def register_mentor(body: MentorRegistrationIn, db: Db, request: Request, backgr
     user, temporary_password = accounts.complete_mentor_registration(db, body)
     if temporary_password:
         background.add_task(
-            send_email, temporary_password_email(user.email, _first_name(user.full_name), temporary_password)
+            send_email, temporary_password_email(user.email, first_name(user.full_name), temporary_password)
         )
     return _token(db, user, request)
 

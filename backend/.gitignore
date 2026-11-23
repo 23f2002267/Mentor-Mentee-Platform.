@@ -13,4 +13,7 @@ __pycache__/
 uploads/
 outbox/
 
+# Celery beat's record of when each scheduled job last ran
+celerybeat-schedule*
+
 # Local PostgreSQL: binaries, data, logs and the generated superuser password

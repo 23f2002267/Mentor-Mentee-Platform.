@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API. The Vite dev server runs on port 5173.
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    # Redis, for the Celery worker that runs the scheduled jobs (app/worker.py). The API itself doesn't need it.
+    redis_url: str = "redis://localhost:6379/0"
+
     # Signs login tokens and file download links. Must be a long random value in production.
     secret_key: str = DEV_SECRET_KEY
     access_token_hours: int = 12
@@ -67,6 +70,8 @@ class Settings(BaseSettings):
 
     # Limits on how often login, sign-up and code requests can be tried (V-11).
     rate_limit_enabled: bool = True
+
+    # How long an admin's link to open a verification document stays valid.
     document_link_minutes: int = 5
 
 

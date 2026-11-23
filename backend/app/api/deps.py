@@ -62,8 +62,10 @@ def get_verified_user(user: CurrentUser) -> User:
 VerifiedUser = Annotated[User, Depends(get_verified_user)]
 
 
-def require_role(*roles: UserRole):
-    def check(user: CurrentUser) -> User:
+def require_role(*roles: UserRole, verified: bool = False):
+    """Limits an endpoint to these roles. With `verified=True` the account must also be approved."""
+
+    def check(user: Annotated[User, Depends(get_verified_user if verified else get_current_user)]) -> User:
         if user.role not in roles:
             raise AppError(403, "FORBIDDEN", "Your account can't do this.")
         return user
@@ -72,16 +74,7 @@ def require_role(*roles: UserRole):
 
 
 AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
-
-
-def require_verified_role(*roles: UserRole):
-    def check(user: VerifiedUser) -> User:
-        if user.role not in roles:
-            raise AppError(403, "FORBIDDEN", "Your account can't do this.")
-        return user
-
-    return check
-
-
-VerifiedMentee = Annotated[User, Depends(require_verified_role(UserRole.MENTEE))]
-VerifiedMentor = Annotated[User, Depends(require_verified_role(UserRole.MENTOR))]
+VerifiedMentee = Annotated[User, Depends(require_role(UserRole.MENTEE, verified=True))]
+VerifiedMentor = Annotated[User, Depends(require_role(UserRole.MENTOR, verified=True))]
+MenteeOrMentor = Annotated[User, Depends(require_role(UserRole.MENTEE, UserRole.MENTOR, verified=True))]
+MenteeOrAdmin = Annotated[User, Depends(require_role(UserRole.MENTEE, UserRole.ADMIN, verified=True))]
