@@ -17,7 +17,6 @@ from datetime import UTC, datetime, timedelta, timezone
 
 from app.models import (
     AdminAction,
-    AlumniInvite,
     Escalation,
     GuidanceCategory,
     MenteeGuidanceNeed,
@@ -159,13 +158,6 @@ MENTORS = [
      None, ["offer_letter.pdf"]),
 ]
 
-# Alumni who haven't registered yet, for trying the mentor sign-up.
-UNUSED_INVITES = [
-    ("neha.menon@alumni.iitm.ac.in", "Neha Menon", 2023),
-    ("arvind.bose@alumni.iitm.ac.in", "Arvind Bose", 2022),
-    ("gauri.shah@alumni.iitm.ac.in", "Gauri Shah", 2021),
-]
-
 PROOF_TYPES = {
     "alumni_id.pdf": DocumentType.ALUMNI_ID,
     "degree_certificate.pdf": DocumentType.DEGREE_CERTIFICATE,
@@ -175,7 +167,6 @@ PROOF_TYPES = {
 @dataclass
 class DemoData:
     users: list[User]
-    invites: list[AlumniInvite]
     mentorships: list[Mentorship]
     sessions: list[MentorshipSession]
     escalations: list[Escalation]
@@ -187,7 +178,6 @@ class DemoData:
         through their relationships."""
         return [
             *self.users,
-            *self.invites,
             *self.mentorships,
             *self.sessions,
             *self.escalations,
@@ -269,7 +259,6 @@ def build_demo_data(
         users.append(user)
 
     mentors: dict[str, User] = {}
-    invites: list[AlumniInvite] = []
     for (key, name, email, status, days, grad_year, position, industry, link, years, domains, mentor_tags, about,
          proofs) in MENTORS:
         joined = at(days)
@@ -305,18 +294,8 @@ def build_demo_data(
             )
             for filename in proofs
         ]
-        invites.append(
-            AlumniInvite(
-                email=email, full_name=name, graduation_year=grad_year, user=user, used_at=joined, created_at=at(120)
-            )
-        )
         mentors[key] = user
         users.append(user)
-
-    invites += [
-        AlumniInvite(email=email, full_name=name, graduation_year=year, created_at=at(120))
-        for email, name, year in UNUSED_INVITES
-    ]
 
     admin_actions = [
         AdminAction(
@@ -436,7 +415,6 @@ def build_demo_data(
 
     return DemoData(
         users=users,
-        invites=invites,
         mentorships=list(mentorships.values()),
         sessions=sessions,
         escalations=escalations,

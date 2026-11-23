@@ -1,12 +1,13 @@
 """Database models, following ER v2 (details/er-v2.dbml).
 
 Every model module is imported here, so Alembic and the tests see all tables.
-Sprint 2 tables (end_requests, messages, capacity_requests, compliance_reports) are added in Sprint 2.
+Sprint 2 tables come from migrations 0002 (end_requests, messages, capacity_requests) and 0003 (compliance_reports);
+0004 dropped the unused alumni_invites table.
 """
 
-from app.models.accounts import AdminAction, AlumniInvite, OtpCode, User, VerificationDocument
-from app.models.matching import Escalation, Mentorship
-from app.models.notifications import Notification
+from app.models.accounts import AdminAction, ComplianceReport, OtpCode, User, VerificationDocument
+from app.models.matching import CapacityRequest, EndRequest, Escalation, Mentorship
+from app.models.messaging import Message, Notification
 from app.models.profiles import (
     GuidanceCategory,
     MenteeGuidanceNeed,
@@ -21,7 +22,9 @@ from app.models.sessions import MentorshipSession, SessionFeedback, SessionLog
 
 __all__ = [
     "AdminAction",
-    "AlumniInvite",
+    "CapacityRequest",
+    "ComplianceReport",
+    "EndRequest",
     "Escalation",
     "GuidanceCategory",
     "MenteeGuidanceNeed",
@@ -29,6 +32,7 @@ __all__ = [
     "MentorProfile",
     "Mentorship",
     "MentorshipSession",
+    "Message",
     "Notification",
     "OtpCode",
     "SessionFeedback",

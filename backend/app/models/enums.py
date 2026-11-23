@@ -92,7 +92,7 @@ class MentorshipStatus(StrEnum):
 class SessionStatus(StrEnum):
     SCHEDULED = "SCHEDULED"
     COMPLETED = "COMPLETED"
-    CANCELLED = "CANCELLED"  # reserved until reschedule and cancel are decided (X-08)
+    CANCELLED = "CANCELLED"  # set when its mentorship ends; scheduling and rescheduling by hand is still open (X-08)
 
 
 class Sentiment(StrEnum):
@@ -122,3 +122,34 @@ class EscalationWants(StrEnum):
     COMPLETION = "COMPLETION"
     CANCELLATION = "CANCELLATION"
     CHANGE_MENTOR = "CHANGE_MENTOR"
+
+
+# Sprint 2
+
+
+class EndReason(StrEnum):
+    GOALS_COMPLETED = "GOALS_COMPLETED"
+    SCOPE_MISMATCH = "SCOPE_MISMATCH"
+    INACTIVE_COMMUNICATION = "INACTIVE_COMMUNICATION"
+    MENTOR_UNAVAILABLE = "MENTOR_UNAVAILABLE"
+
+
+class EndRequestStatus(StrEnum):
+    PENDING = "PENDING"
+    CONFIRMED = "CONFIRMED"
+    WITHDRAWN = "WITHDRAWN"
+    DISPUTED = "DISPUTED"
+    AUTO_ESCALATED = "AUTO_ESCALATED"
+
+
+class CapacityRequestStatus(StrEnum):
+    PENDING = "PENDING"
+    ACCEPTED = "ACCEPTED"
+    DECLINED = "DECLINED"
+
+
+class ReportStatus(StrEnum):
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    DONE = "DONE"
+    FAILED = "FAILED"

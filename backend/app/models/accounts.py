@@ -1,9 +1,10 @@
-"""Accounts and verification: users, alumni invites, email codes, uploaded documents and the admin audit trail."""
+"""Accounts and verification: users, email codes, uploaded documents, the admin audit trail and the
+compliance reports admins ask for (S2-11, T-07)."""
 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, Index, String, Text, false, text
@@ -25,6 +26,7 @@ from app.models.enums import (
     DocumentType,
     OtpPurpose,
     RejectionReason,
+    ReportStatus,
     UserRole,
 )
 
@@ -58,28 +60,6 @@ class User(Base):
     mentor_profile: Mapped[MentorProfile | None] = relationship(back_populates="user")
     mentee_profile: Mapped[MenteeProfile | None] = relationship(back_populates="user")
     documents: Mapped[list[VerificationDocument]] = relationship(back_populates="user")
-
-    @validates("email")
-    def _lowercase_email(self, key: str, value: str) -> str:
-        return value.strip().lower() if value else value
-
-
-class AlumniInvite(Base):
-    """A pre-seeded alumni email that a mentor registers against (T-03, D-03)."""
-
-    __tablename__ = "alumni_invites"
-    # Stored lowercase like user emails, so sign-up always finds the invite (V-10).
-    __table_args__ = (CheckConstraint("email = lower(email)", name="email_lowercase"),)
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    email: Mapped[str] = mapped_column(String(254), unique=True)
-    full_name: Mapped[str] = mapped_column(String(120))
-    graduation_year: Mapped[int]
-    user_id: Mapped[uuid.UUID | None] = foreign_key("users.id", nullable=True, unique=True)
-    used_at: Mapped[datetime | None] = optional_timestamp()
-    created_at: Mapped[datetime] = created_at()
-
-    user: Mapped[User | None] = relationship()
 
     @validates("email")
     def _lowercase_email(self, key: str, value: str) -> str:
@@ -143,3 +123,19 @@ class AdminAction(Base):
     admin: Mapped[User] = relationship(foreign_keys=[admin_id])
     target_user: Mapped[User] = relationship(foreign_keys=[target_user_id])
     escalation: Mapped[Escalation | None] = relationship()
+
+
+class ComplianceReport(Base):
+    """A CSV summary of mentorship health for programme leadership. The file is built after the request."""
+
+    __tablename__ = "compliance_reports"
+    __table_args__ = (Index("ix_compliance_reports_created_at", "created_at"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    requested_by: Mapped[uuid.UUID | None] = foreign_key("users.id", nullable=True)  # empty for scheduled runs
+    period_start: Mapped[date]
+    period_end: Mapped[date]
+    status: Mapped[ReportStatus] = enum_column(ReportStatus, "report_status", default=ReportStatus.QUEUED)
+    file_url: Mapped[str | None] = mapped_column(String(500))  # storage key of the CSV, once DONE
+    created_at: Mapped[datetime] = created_at()
+    completed_at: Mapped[datetime | None] = optional_timestamp()

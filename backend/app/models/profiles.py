@@ -14,6 +14,7 @@ from app.models.enums import AcademicLevel, Industry, PrimaryCategory, TagGroup
 
 if TYPE_CHECKING:
     from app.models.accounts import User
+    from app.models.matching import CapacityRequest
 
 
 class GuidanceCategory(Base):
@@ -83,6 +84,14 @@ class MentorProfile(Base):
     user: Mapped[User] = relationship(back_populates="mentor_profile")
     domains: Mapped[list[GuidanceCategory]] = relationship(secondary=mentor_domains)
     tags: Mapped[list[Tag]] = relationship(secondary=mentor_tags)
+    # The extra-capacity prompt waiting for an answer, if any (S2-8). Loaded with the profile, so lists of
+    # mentors cost one extra query, not one per mentor.
+    pending_capacity_request: Mapped[CapacityRequest | None] = relationship(
+        primaryjoin="and_(MentorProfile.user_id == foreign(CapacityRequest.mentor_id), CapacityRequest.status == 'PENDING')",
+        viewonly=True,
+        uselist=False,
+        lazy="selectin",
+    )
 
 
 class MenteeProfile(Base):
