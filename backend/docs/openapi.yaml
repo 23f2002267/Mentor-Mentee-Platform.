@@ -491,6 +491,86 @@ paths:
               schema: *id001
       security:
       - HTTPBearer: []
+  /api/me/capacity-request/accept:
+    post:
+      tags:
+      - Profile
+      - Extra capacity
+      summary: Take one more mentee (mentors)
+      description: 'Answers an admin''s prompt (US-09): the mentor''s capacity goes
+        up by 1 at once and the admins are told.'
+      operationId: accept_capacity_request_api_me_capacity_request_accept_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NO_CAPACITY_REQUEST`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/me/capacity-request/decline:
+    post:
+      tags:
+      - Profile
+      - Extra capacity
+      summary: Decline taking one more mentee (mentors)
+      description: 'Answers an admin''s prompt: the capacity stays as it is and the
+        admins are told.'
+      operationId: decline_capacity_request_api_me_capacity_request_decline_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NO_CAPACITY_REQUEST`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
   /api/me/resubmit:
     post:
       tags:
@@ -1470,6 +1550,576 @@ paths:
           content:
             application/json:
               schema: *id001
+  /api/end-requests:
+    get:
+      tags:
+      - Ending a mentorship
+      summary: My end requests
+      description: Every request to end one of the user's mentorships, from either
+        side, newest first.
+      operationId: list_end_requests_api_end_requests_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/EndRequestOut'
+                type: array
+                title: Response List End Requests Api End Requests Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Ending a mentorship
+      summary: Ask to end a mentorship
+      description: 'Either side of an active mentorship, with a reason and exit feedback.
+        The other side is notified. A mentee''s
+
+        request gives the mentor 5 days to answer, after which it goes to the admins;
+        a mentor''s has no deadline.'
+      operationId: create_end_request_api_end_requests_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndRequestIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndRequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `MENTORSHIP_NOT_ACTIVE`, `END_REQUEST_EXISTS`,
+            `CONFLICT_OPEN`, `TRY_AGAIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/end-requests/{request_id}:
+    get:
+      tags:
+      - Ending a mentorship
+      summary: One end request
+      operationId: get_end_request_api_end_requests__request_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Request Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndRequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/end-requests/{request_id}/withdraw:
+    post:
+      tags:
+      - Ending a mentorship
+      summary: Withdraw my end request
+      description: Only the person who asked, while it is PENDING. The mentorship
+        stays active.
+      operationId: withdraw_end_request_api_end_requests__request_id__withdraw_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Request Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndRequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`, `NOT_ALLOWED`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `END_REQUEST_CLOSED`, `TRY_AGAIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/end-requests/{request_id}/confirm:
+    post:
+      tags:
+      - Ending a mentorship
+      summary: Agree to end the mentorship
+      description: The other side, with their feedback. The mentorship ends and the
+        person who asked is notified.
+      operationId: confirm_end_request_api_end_requests__request_id__confirm_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Request Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndResponseIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndRequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`, `NOT_ALLOWED`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `END_REQUEST_CLOSED`, `TRY_AGAIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/end-requests/{request_id}/dispute:
+    post:
+      tags:
+      - Ending a mentorship
+      summary: Dispute ending the mentorship
+      description: 'The other side, with their feedback. The case goes to the admins
+        as a conflict; the mentorship stays active
+
+        until an admin decides.'
+      operationId: dispute_end_request_api_end_requests__request_id__dispute_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Request Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndResponseIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndRequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`, `NOT_ALLOWED`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `END_REQUEST_CLOSED`, `TRY_AGAIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/chats:
+    get:
+      tags:
+      - Chat
+      summary: My conversations
+      description: 'Active mentorships first, then ended ones that have messages (read
+        only). Each has its unread count and
+
+        last message, for the chat list and the unread badges.'
+      operationId: list_conversations_api_chats_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ConversationOut'
+                type: array
+                title: Response List Conversations Api Chats Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/chats/{mentorship_id}/messages:
+    get:
+      tags:
+      - Chat
+      summary: Messages in a conversation
+      description: Oldest first. Without `after`, the latest 500.
+      operationId: list_messages_api_chats__mentorship_id__messages_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: mentorship_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Mentorship Id
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: 'Only messages after this time: the created_at of the newest
+            message already shown'
+          title: After
+        description: 'Only messages after this time: the created_at of the newest
+          message already shown'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MessageOut'
+                title: Response List Messages Api Chats  Mentorship Id  Messages Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+    post:
+      tags:
+      - Chat
+      summary: Send a message
+      description: Only while the mentorship is active (R-12). At most 1000 characters.
+      operationId: send_message_api_chats__mentorship_id__messages_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: mentorship_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Mentorship Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `CHAT_CLOSED`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: 'Too Many Requests. Codes: `RATE_LIMITED`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/chats/{mentorship_id}/read:
+    post:
+      tags:
+      - Chat
+      summary: Mark a conversation read
+      description: Marks the other person's messages as read, when the conversation
+        is opened.
+      operationId: mark_read_api_chats__mentorship_id__read_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: mentorship_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Mentorship Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `ACCOUNT_NOT_VERIFIED`, `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
   /api/notifications:
     get:
       tags:
@@ -1991,8 +2641,10 @@ paths:
       - 'Admin: accounts'
       - 'Admin: pairing'
       summary: Open requests for the admin team
-      description: Oldest first. In Sprint 1 these are STALLED mentees waiting for
-        a manual pairing; CONFLICT ones come in Sprint 2.
+      description: 'Oldest first. STALLED: a mentee waiting for a manual pairing.
+        CONFLICT: a disputed or expired request to end
+
+        a mentorship, with the mentor''s name and what the person raising it wants.'
       operationId: list_escalations_api_admin_escalations_get
       responses:
         '200':
@@ -2093,13 +2745,77 @@ paths:
           content:
             application/json:
               schema: *id001
+  /api/admin/escalations/{escalation_id}/resolve:
+    post:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: pairing'
+      summary: Resolve a conflict
+      description: 'CONFLICT only: ends the mentorship, closes its open end requests
+        and notifies both people. A mentee whose
+
+        need is "Other" goes back to the manual-matching queue; anyone else can look
+        for a new mentor.'
+      operationId: resolve_conflict_api_admin_escalations__escalation_id__resolve_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: escalation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Escalation Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EscalationOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `ESCALATION_CLOSED`, `NOT_CONFLICT`, `TRY_AGAIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
   /api/admin/escalations/{escalation_id}/reject:
     post:
       tags:
       - 'Admin: accounts'
       - 'Admin: pairing'
       summary: Reject a request
-      description: The person who raised it is notified with the feedback.
+      description: 'The person who raised it is notified with the feedback. For a
+        CONFLICT, the request to end the mentorship is
+
+        withdrawn and the mentorship stays active.'
       operationId: reject_escalation_api_admin_escalations__escalation_id__reject_post
       security:
       - HTTPBearer: []
@@ -2142,7 +2858,7 @@ paths:
             application/json:
               schema: *id001
         '409':
-          description: 'Conflict. Codes: `ESCALATION_CLOSED`.'
+          description: 'Conflict. Codes: `ESCALATION_CLOSED`, `TRY_AGAIN`.'
           content:
             application/json:
               schema: *id001
@@ -2153,6 +2869,266 @@ paths:
               schema: *id001
         '422':
           description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `INVALID_REASON`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/capacity-requests:
+    post:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: capacity'
+      summary: Ask a full mentor to take one more mentee
+      description: 'Only when no verified mentor has a free slot, and only to a verified
+        mentor who is full (US-09). The mentor
+
+        sees the prompt on their dashboard and opts in or declines.'
+      operationId: prompt_for_capacity_api_admin_capacity_requests_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapacityPromptIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapacityRequestOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `MENTOR_UNAVAILABLE`, `MENTOR_HAS_ROOM`,
+            `MENTORS_AVAILABLE`, `CAPACITY_REQUEST_EXISTS`, `TRY_AGAIN`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/admin/analytics:
+    get:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: overview'
+      summary: Weekly charts
+      description: Signups and sessions per week, and the mentee status pie chart,
+        for the admin overview (S2-10).
+      operationId: analytics_charts_api_admin_analytics_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: weeks
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 52
+          minimum: 1
+          description: How many weeks, ending with the current one
+          default: 8
+          title: Weeks
+        description: How many weeks, ending with the current one
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/reports:
+    get:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: reports'
+      summary: Compliance reports
+      description: 'Newest first: the latest 50, including the monthly ones the scheduled
+        job makes.'
+      operationId: list_reports_api_admin_reports_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ReportOut'
+                type: array
+                title: Response List Reports Api Admin Reports Get
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: reports'
+      summary: Ask for a compliance report
+      description: 'Builds a CSV of mentorship health, meeting frequency and qualitative
+        progress for the period, after the
+
+        response (S2-11). The admin is notified when it is ready; then download it
+        from `/reports/{id}/file`.'
+      operationId: request_report_api_admin_reports_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportIn'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportOut'
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '413':
+          description: 'Request Entity Too Large. Codes: `REQUEST_TOO_LARGE`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`, `INVALID_PERIOD`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - HTTPBearer: []
+  /api/admin/reports/{report_id}/file:
+    get:
+      tags:
+      - 'Admin: accounts'
+      - 'Admin: reports'
+      summary: Download a compliance report
+      description: The CSV, once the report is DONE.
+      operationId: download_report_api_admin_reports__report_id__file_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Report Id
+      responses:
+        '200':
+          description: Successful Response
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
+            `FORBIDDEN`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `REPORT_NOT_READY`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
           content:
             application/json:
               schema: *id001
@@ -2382,6 +3358,39 @@ components:
       - profile
       title: AdminUserRow
       description: A row in the admin's mentor or mentee table.
+    AnalyticsOut:
+      properties:
+        week_starts:
+          items:
+            type: string
+            format: date
+          type: array
+          title: Week Starts
+        signups:
+          items:
+            type: integer
+          type: array
+          title: Signups
+          description: New mentor and mentee accounts per week, not counting unfinished
+            sign-ups
+        sessions:
+          items:
+            type: integer
+          type: array
+          title: Sessions
+          description: Sessions scheduled to take place in each week, not counting
+            cancelled ones
+        mentee_status:
+          $ref: '#/components/schemas/MenteeStatusCounts'
+      type: object
+      required:
+      - week_starts
+      - signups
+      - sessions
+      - mentee_status
+      title: AnalyticsOut
+      description: Weekly counts for the admin charts, on Monday-based weeks in India
+        time, oldest week first (S2-10).
     AskAdminIn:
       properties:
         topic:
@@ -2482,6 +3491,53 @@ components:
       required:
       - file
       title: Body_upload_document_api_me_documents_post
+    CapacityPromptIn:
+      properties:
+        mentor_id:
+          type: string
+          format: uuid
+          title: Mentor Id
+      type: object
+      required:
+      - mentor_id
+      title: CapacityPromptIn
+    CapacityRequestOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        mentor_id:
+          type: string
+          format: uuid
+          title: Mentor Id
+        status:
+          $ref: '#/components/schemas/CapacityRequestStatus'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        responded_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Responded At
+      type: object
+      required:
+      - id
+      - mentor_id
+      - status
+      - created_at
+      - responded_at
+      title: CapacityRequestOut
+    CapacityRequestStatus:
+      type: string
+      enum:
+      - PENDING
+      - ACCEPTED
+      - DECLINED
+      title: CapacityRequestStatus
     ChangePasswordIn:
       properties:
         current_password:
@@ -2544,6 +3600,43 @@ components:
       title: ContactOut
       description: The other person's contact details, shown only for an active match
         (US-04).
+    ConversationOut:
+      properties:
+        mentorship_id:
+          type: string
+          format: uuid
+          title: Mentorship Id
+        status:
+          $ref: '#/components/schemas/MentorshipStatus'
+        partner_id:
+          type: string
+          format: uuid
+          title: Partner Id
+        partner_name:
+          type: string
+          title: Partner Name
+        partner_photo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Partner Photo
+        unread:
+          type: integer
+          title: Unread
+        last_message:
+          anyOf:
+          - $ref: '#/components/schemas/MessageOut'
+          - type: 'null'
+      type: object
+      required:
+      - mentorship_id
+      - status
+      - partner_id
+      - partner_name
+      - partner_photo
+      - unread
+      - last_message
+      title: ConversationOut
     DecisionIn:
       properties:
         reason:
@@ -2625,6 +3718,108 @@ components:
       required:
       - email
       title: EmailIn
+    EndReason:
+      type: string
+      enum:
+      - GOALS_COMPLETED
+      - SCOPE_MISMATCH
+      - INACTIVE_COMMUNICATION
+      - MENTOR_UNAVAILABLE
+      title: EndReason
+    EndRequestIn:
+      properties:
+        mentorship_id:
+          type: string
+          format: uuid
+          title: Mentorship Id
+        reason:
+          $ref: '#/components/schemas/EndReason'
+        exit_feedback:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Exit Feedback
+      type: object
+      required:
+      - mentorship_id
+      - reason
+      - exit_feedback
+      title: EndRequestIn
+    EndRequestOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        mentorship_id:
+          type: string
+          format: uuid
+          title: Mentorship Id
+        initiated_by:
+          type: string
+          format: uuid
+          title: Initiated By
+        reason:
+          $ref: '#/components/schemas/EndReason'
+        exit_feedback:
+          type: string
+          title: Exit Feedback
+        requested_at:
+          type: string
+          format: date-time
+          title: Requested At
+        confirm_deadline:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Confirm Deadline
+        confirmed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Confirmed At
+        response_feedback:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Response Feedback
+        status:
+          $ref: '#/components/schemas/EndRequestStatus'
+      type: object
+      required:
+      - id
+      - mentorship_id
+      - initiated_by
+      - reason
+      - exit_feedback
+      - requested_at
+      - confirm_deadline
+      - confirmed_at
+      - response_feedback
+      - status
+      title: EndRequestOut
+    EndRequestStatus:
+      type: string
+      enum:
+      - PENDING
+      - CONFIRMED
+      - WITHDRAWN
+      - DISPUTED
+      - AUTO_ESCALATED
+      title: EndRequestStatus
+    EndResponseIn:
+      properties:
+        feedback:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Feedback
+      type: object
+      required:
+      - feedback
+      title: EndResponseIn
     ErrorBody:
       properties:
         code:
@@ -2704,6 +3899,29 @@ components:
           title: Author Name
         mentee:
           $ref: '#/components/schemas/UserOut'
+        mentorship_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Mentorship Id
+        mentor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mentor Name
+        wants:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Wants
+          description: '"Completion", "Cancellation" or "Change Mentor"'
+        end_request_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: End Request Id
       type: object
       required:
       - id
@@ -3004,6 +4222,27 @@ components:
       - about
       - document
       title: MenteeProfileOut
+    MenteeStatusCounts:
+      properties:
+        matched:
+          type: integer
+          title: Matched
+        looking_for_mentor:
+          type: integer
+          title: Looking For Mentor
+        under_review:
+          type: integer
+          title: Under Review
+        rejected_or_restricted:
+          type: integer
+          title: Rejected Or Restricted
+      type: object
+      required:
+      - matched
+      - looking_for_mentor
+      - under_review
+      - rejected_or_restricted
+      title: MenteeStatusCounts
     MentorCardOut:
       properties:
         id:
@@ -3265,6 +4504,50 @@ components:
       - ended_at
       - meeting_count
       title: MentorshipSummary
+    MessageIn:
+      properties:
+        text:
+          type: string
+          maxLength: 1000
+          minLength: 1
+          title: Text
+      type: object
+      required:
+      - text
+      title: MessageIn
+    MessageOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        mentorship_id:
+          type: string
+          format: uuid
+          title: Mentorship Id
+        sender_id:
+          type: string
+          format: uuid
+          title: Sender Id
+        text:
+          type: string
+          title: Text
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        read:
+          type: boolean
+          title: Read
+      type: object
+      required:
+      - id
+      - mentorship_id
+      - sender_id
+      - text
+      - created_at
+      - read
+      title: MessageOut
     NeedOut:
       properties:
         primary:
@@ -3385,6 +4668,72 @@ components:
             the fields of MentorProfileChanges.
       type: object
       title: ProfileUpdateIn
+    ReportIn:
+      properties:
+        period_start:
+          type: string
+          format: date
+          title: Period Start
+          description: First day of the period (India date)
+        period_end:
+          type: string
+          format: date
+          title: Period End
+          description: Last day of the period, included. At most a year after the
+            start.
+      type: object
+      required:
+      - period_start
+      - period_end
+      title: ReportIn
+    ReportOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        period_start:
+          type: string
+          format: date
+          title: Period Start
+        period_end:
+          type: string
+          format: date
+          title: Period End
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+        scheduled:
+          type: boolean
+          title: Scheduled
+          description: True when the monthly job made it, rather than an admin
+      type: object
+      required:
+      - id
+      - period_start
+      - period_end
+      - status
+      - created_at
+      - completed_at
+      - scheduled
+      title: ReportOut
+    ReportStatus:
+      type: string
+      enum:
+      - QUEUED
+      - RUNNING
+      - DONE
+      - FAILED
+      title: ReportStatus
     RequestIn:
       properties:
         mentor_id:
