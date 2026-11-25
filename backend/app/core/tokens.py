@@ -44,7 +44,10 @@ def create_access_token(user_id: uuid.UUID, password_hash: str | None, lifetime:
     issued = int(time.time())
     expires = issued + int(lifetime.total_seconds())
     header = {"alg": "HS256", "typ": "JWT"}
-    payload = {"sub": str(user_id), "pwd": password_fingerprint(password_hash), "iat": issued, "exp": expires}
+    payload = {
+        "sub": str(user_id), "pwd": password_fingerprint(password_hash), "iat": issued, "exp": expires,
+        "jti": uuid.uuid4().hex,  # names this one token, so logging out can end just this login
+    }
     signing_input = ".".join(_b64encode(json.dumps(part, separators=(",", ":")).encode()) for part in (header, payload))
     token = f"{signing_input}.{_b64encode(_sign(signing_input.encode('ascii')))}"
     return token, datetime.fromtimestamp(expires, UTC)

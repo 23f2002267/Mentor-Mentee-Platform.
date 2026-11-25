@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import MenteeProfile, MentorProfile, Mentorship, MentorshipSession, OtpCode
+from app.models import MenteeProfile, MentorProfile, Mentorship, MentorshipSession, OtpCode, RevokedToken
 from app.models.common import utcnow
 from app.models.enums import MentorshipStatus, SessionStatus
 from app.services import reports
@@ -23,8 +23,11 @@ REMINDER_AHEAD = timedelta(hours=24)
 
 
 def delete_old_codes(session: Session, now: datetime | None = None) -> int:
-    """Daily: removes email codes that expired more than a day ago."""
-    result = session.execute(delete(OtpCode).where(OtpCode.expires_at < (now or utcnow()) - OTP_KEEP))
+    """Daily: removes email codes that expired more than a day ago, and logged-out tokens that have expired anyway.
+    Returns the number of codes removed."""
+    now = now or utcnow()
+    result = session.execute(delete(OtpCode).where(OtpCode.expires_at < now - OTP_KEEP))
+    session.execute(delete(RevokedToken).where(RevokedToken.expires_at < now))
     session.commit()
     return result.rowcount
 

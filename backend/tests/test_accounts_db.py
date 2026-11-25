@@ -15,7 +15,7 @@ from app.api.routes import auth as auth_routes
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.main import create_app
-from app.models import AdminAction, Notification, OtpCode, User
+from app.models import AdminAction, Notification, OtpCode, RevokedToken, User
 from app.models.enums import AccountStatus, AdminActionType, RejectionReason, UserRole
 from app.services.storage import LocalStorage, get_storage
 
@@ -193,6 +193,22 @@ def test_mentor_without_a_password_gets_a_temporary_one(api, emails):
 
 
 # ---------- Login and passwords ----------
+
+def test_logout_ends_only_that_token(api, db_session, emails):
+    first = make_verified_mentee(api, db_session, emails)
+    second = api.post("/api/auth/login", json={"email": MENTEE_EMAIL, "password": "mentee-password"}).json()["access_token"]
+    assert api.get("/api/auth/me", headers=auth(first)).status_code == 200
+
+    assert api.post("/api/auth/logout", headers=auth(first)).status_code == 204
+    assert api.post("/api/auth/logout", headers=auth(first)).status_code == 204  # logging out twice is fine
+    rejected = api.get("/api/auth/me", headers=auth(first))
+    assert (rejected.status_code, rejected.json()["error"]["code"]) == (401, "INVALID_TOKEN")
+    assert api.get("/api/auth/me", headers=auth(second)).status_code == 200  # the other device stays logged in
+    assert db_session.scalar(select(RevokedToken).where(RevokedToken.jti.isnot(None))) is not None
+
+    assert api.post("/api/auth/logout", headers=auth("not.a.token")).status_code == 204  # nothing stored for a forged token
+    assert len(db_session.scalars(select(RevokedToken)).all()) == 1
+
 
 def test_login_rules(api, db_session, emails):
     assert api.post("/api/auth/login", json={"email": "admin.test@study.iitm.ac.in", "password": "wrong"}).status_code == 401

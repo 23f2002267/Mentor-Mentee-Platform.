@@ -332,10 +332,11 @@ paths:
       tags:
       - Auth
       summary: Log out
-      description: 'Tokens aren''t stored on the server, so logging out means the
-        frontend forgets its token.
+      description: 'Ends this login: its token stops working at once. Other devices
+        stay logged in; changing the password ends
 
-        Changing the password ends every session at once.'
+        every session. Always answers 204, even without a token or with an expired
+        one, so the frontend can just forget it.'
       operationId: logout_api_auth_logout_post
       responses:
         '204':
@@ -345,6 +346,8 @@ paths:
           content:
             application/json:
               schema: *id001
+      security:
+      - HTTPBearer: []
   /api/auth/me:
     get:
       tags:

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError
 from app.core.tokens import TokenError, decode_access_token, password_fingerprint
 from app.db.session import get_db
-from app.models import User
+from app.models import RevokedToken, User
 from app.models.enums import AccountStatus, UserRole
 from app.services.accounts import restricted_error
 from app.services.storage import LocalStorage, get_storage
@@ -43,6 +43,8 @@ def get_current_user(
     # A changed password changes the fingerprint, which logs out every older token.
     if user is None or password_fingerprint(user.password_hash) != payload.get("pwd"):
         raise AppError(401, "INVALID_TOKEN", "Your login is no longer valid. Please log in again.")
+    if payload.get("jti") and db.get(RevokedToken, payload["jti"]):  # logged out (older tokens have no jti)
+        raise AppError(401, "INVALID_TOKEN", "You have logged out. Please log in again.")
     if user.status == AccountStatus.RESTRICTED:
         raise restricted_error(db, user)
     if user.status == AccountStatus.PENDING_OTP:

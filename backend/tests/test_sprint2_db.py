@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import select
 
 from app.api.routes import admin as admin_routes
-from app.models import AdminAction, ComplianceReport, EndRequest, Escalation, Mentorship, MentorshipSession, Notification, OtpCode, User
+from app.models import AdminAction, ComplianceReport, EndRequest, Escalation, Mentorship, MentorshipSession, Notification, OtpCode, RevokedToken, User
 from app.models.common import utcnow
 from app.models.enums import (
     AccountStatus, AdminActionType, EndRequestStatus, EscalationStatus, MentorshipStatus, OtpPurpose, ReportStatus, SessionStatus,
@@ -184,8 +184,12 @@ def test_old_email_codes_are_deleted(db_session, demo):
         db_session.add(OtpCode(user_id=owner.id, code_hash="x", purpose=OtpPurpose.REGISTRATION, expires_at=expired))
     db_session.flush()
 
+    db_session.add_all([RevokedToken(jti="a" * 32, expires_at=now - timedelta(hours=1)), RevokedToken(jti="b" * 32, expires_at=now + timedelta(hours=1))])
+    db_session.flush()
+
     assert jobs.delete_old_codes(db_session, now) == 1
     assert len(db_session.scalars(select(OtpCode).where(OtpCode.user_id == owner.id)).all()) == 1
+    assert [token.jti for token in db_session.scalars(select(RevokedToken))] == ["b" * 32]  # only the unexpired one is kept
 
 
 # ---------- Extra capacity (S2-8) ----------

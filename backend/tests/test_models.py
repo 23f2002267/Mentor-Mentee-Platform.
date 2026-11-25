@@ -18,7 +18,7 @@ SPRINT_1_TABLES = {
     "tags", "mentor_tags", "mentee_interests", "mentorships", "escalations", "notifications",
     "sessions", "session_feedback", "session_logs",
 }
-SPRINT_2_TABLES = {"end_requests", "messages", "capacity_requests", "compliance_reports"}
+SPRINT_2_TABLES = {"end_requests", "messages", "capacity_requests", "compliance_reports", "revoked_tokens"}
 
 SPRINT_1_ENUM_TYPES = {
     "primary_category", "tag_group", "user_role", "account_status", "academic_level", "industry", "otp_purpose",

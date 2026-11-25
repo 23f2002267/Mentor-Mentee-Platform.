@@ -87,6 +87,16 @@ class OtpCode(Base):
     user: Mapped[User] = relationship()
 
 
+class RevokedToken(Base):
+    """A login token that was logged out before it expired. A row can go once the token itself has expired."""
+
+    __tablename__ = "revoked_tokens"
+    __table_args__ = (Index("ix_revoked_tokens_expires_at", "expires_at"),)
+
+    jti: Mapped[str] = mapped_column(String(32), primary_key=True)
+    expires_at: Mapped[datetime] = required_timestamp()
+
+
 class VerificationDocument(Base):
     """An uploaded proof: a student ID, degree certificate, alumni ID or offer letter."""
 

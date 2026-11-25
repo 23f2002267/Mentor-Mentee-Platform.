@@ -22,7 +22,7 @@ All endpoints live under `/api`. Open `/api/docs` for the full, interactive list
 | Matching | `GET /mentors` (with `tags` and `q` filters), `GET /mentors/{id}`, `POST` and `GET /mentorship-requests`, then `/withdraw`, `/accept` or `/decline` on one request |
 | Admin | `GET /admin/users?role=MENTOR` (or `MENTEE`, with `status`, `q`, `industry`, `level`), `GET /admin/users/{id}`, then `/approve`, `/reject`, `/restrict` or `/lift-restriction` on one account; `GET /admin/overview` and `GET /admin/analytics`; `GET /admin/escalations`, then `/assign`, `/resolve` (conflicts) or `/reject`; `POST` and `GET /admin/reports`, then `GET /admin/reports/{id}/file` (CSV) |
 
-Logged-in requests send `Authorization: Bearer <access_token>`, using the token from login or sign-up. Changing the password returns a new token and ends every other session.
+Logged-in requests send `Authorization: Bearer <access_token>`, using the token from login or sign-up. `POST /auth/logout` ends that one token. Changing the password returns a new token and ends every other session.
 
 Emails go to the `outbox/` folder while `EMAIL_BACKEND=console`, so verification codes and temporary passwords can be read there during development. Uploaded files go to `uploads/`. Both folders are in `.gitignore`.
 

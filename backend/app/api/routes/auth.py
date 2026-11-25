@@ -1,17 +1,18 @@
 """Registration, email codes, login and passwords (S1-3)."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
+from fastapi.security import HTTPAuthorizationCredentials
 
-from app.api.deps import CurrentUser, Db, Storage
+from app.api.deps import CurrentUser, Db, Storage, bearer
 from app.api.openapi import errors
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.rate_limit import limit
-from app.core.tokens import create_access_token
-from app.models import User
+from app.core.tokens import TokenError, create_access_token, decode_access_token
+from app.models import RevokedToken, User
 from app.models.enums import AcademicLevel, PrimaryCategory
 from app.schemas.auth import (
     ChangePasswordIn,
@@ -133,9 +134,17 @@ def login(body: LoginIn, db: Db, request: Request) -> TokenOut:
 
 
 @router.post("/logout", status_code=204, summary="Log out")
-def logout() -> Response:
-    """Tokens aren't stored on the server, so logging out means the frontend forgets its token.
-    Changing the password ends every session at once."""
+def logout(db: Db, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> Response:
+    """Ends this login: its token stops working at once. Other devices stay logged in; changing the password ends
+    every session. Always answers 204, even without a token or with an expired one, so the frontend can just forget it."""
+    if credentials is not None:
+        try:
+            payload = decode_access_token(credentials.credentials)  # checks the signature, so only real tokens are stored
+        except TokenError:
+            return Response(status_code=204)
+        if payload.get("jti"):
+            db.merge(RevokedToken(jti=payload["jti"], expires_at=datetime.fromtimestamp(payload["exp"], UTC)))
+            db.commit()
     return Response(status_code=204)
 
 
