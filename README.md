@@ -4,7 +4,7 @@ A web platform that pairs current IITM BS students with IITM BS alumni for one-t
 
 Software Engineering project, problem statement PS2. Team Neural_Space (SE-SEP2026-Team-012).
 
-## Project status
+## Project status Details
 
 | Part | Status |
 | --- | --- |
