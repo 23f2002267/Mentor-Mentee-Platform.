@@ -28,17 +28,20 @@ const errors = computed(() => ({
 }))
 const show = (field) => attempted.value && errors.value[field]
 
-function submit() {
+const busy = ref(false)
+async function submit() {
   attempted.value = true
-  if (Object.values(errors.value).some(Boolean)) return
-  store.createSession({
+  if (Object.values(errors.value).some(Boolean) || busy.value) return
+  busy.value = true
+  const saved = await store.createSession({
     mentorship_id: form.mentorship_id,
     topic: form.topic.trim(),
     scheduled_at: scheduledAt.value.toISOString(),
     meeting_link: form.meeting_link.trim(),
     agenda: form.agenda.trim(),
   })
-  emit('close')
+  busy.value = false
+  if (saved) emit('close')
 }
 </script>
 

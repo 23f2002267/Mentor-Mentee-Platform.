@@ -1,8 +1,7 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthSplit from '@/components/AuthSplit.vue'
-import { demoAccounts } from '@/data/seed'
 import { usePlatformStore } from '@/stores/platform'
 
 const store = usePlatformStore()
@@ -14,6 +13,19 @@ const highlights = [
   { icon: 'bi-chat-dots', text: 'Message your mentor or mentee' },
   { icon: 'bi-pencil-square', text: 'Share feedback in your own words' },
 ]
+// Development only: the backend's demo people (backend/tests/demo_data.py), once loaded into a local database.
+const showDemo = import.meta.env.DEV
+const demoAccounts = [
+  { group: 'Mentee', label: 'Priya Sharma: matched with a mentor', email: '21f1000123@ds.study.iitm.ac.in' },
+  { group: 'Mentee', label: 'Tanvi Gupta: no mentor, 2 open requests', email: '22f1000311@ds.study.iitm.ac.in' },
+  { group: 'Mentee', label: 'Aditi Nair: account under review', email: '24f1000111@ds.study.iitm.ac.in' },
+  { group: 'Mentee', label: 'Yash Malik: registration rejected', email: '24f1000555@ds.study.iitm.ac.in' },
+  { group: 'Mentor', label: 'Rahul Verma: active mentee', email: 'rahul.v@alumni.iitm.ac.in' },
+  { group: 'Mentor', label: 'Meera Joshi: no mentee, 1 incoming request', email: 'meera.j@alumni.iitm.ac.in' },
+  { group: 'Admin', label: 'Programme Admin', email: 'admin@study.iitm.ac.in' },
+]
+const passwordInput = ref(null)
+const submitting = ref(false)
 const demoGroups = ['Mentee', 'Mentor', 'Admin'].map((name) => ({
   name,
   accounts: demoAccounts.filter((account) => account.group === name),
@@ -28,22 +40,28 @@ const error = ref('')
 
 const emailValid = computed(() => /^\S+@\S+\.\S+$/.test(email.value.trim()))
 
-function finishLogin(address) {
-  const result = store.login(address)
+async function submit() {
+  attempted.value = true
+  error.value = ''
+  if (!emailValid.value || !password.value || submitting.value) return
+  submitting.value = true
+  const result = await store.login(email.value.trim(), password.value, remember.value)
+  submitting.value = false
   if (!result.ok) {
     error.value = result.error
     return
   }
   const next = route.query.next
-  router.push(typeof next === 'string' && next.startsWith('/') ? next : result.home)
+  router.push(typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : result.home)
 }
 
-function submit() {
-  attempted.value = true
+async function useDemo(account) {
+  email.value = account.email
+  password.value = ''
+  attempted.value = false
   error.value = ''
-  if (!emailValid.value) return
-  if (!password.value) return
-  finishLogin(email.value)
+  await nextTick()
+  passwordInput.value?.focus()
 }
 </script>
 
@@ -80,6 +98,7 @@ function submit() {
             <span class="input-group-text bg-white"><i class="bi bi-lock" aria-hidden="true"></i></span>
             <input
               id="login-password"
+              ref="passwordInput"
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
               autocomplete="current-password"
@@ -102,8 +121,8 @@ function submit() {
 
       <div v-if="error" class="notice notice-danger small mb-3" role="alert">{{ error }}</div>
 
-      <button type="submit" class="btn btn-primary btn-lg w-100">
-        Log in
+      <button type="submit" class="btn btn-primary btn-lg w-100" :disabled="submitting">
+        {{ submitting ? 'Logging in...' : 'Log in' }}
       </button>
     </form>
 
@@ -117,12 +136,12 @@ function submit() {
       or <RouterLink to="/register/mentor">join as a mentor</RouterLink>
     </p>
 
-    <details class="demo-panel">
+    <details v-if="showDemo" class="demo-panel">
       <summary>
         <span><i class="bi bi-person-gear" aria-hidden="true"></i> Try a demo account</span>
         <i class="bi bi-chevron-down demo-chevron" aria-hidden="true"></i>
       </summary>
-      <p class="small text-secondary mt-2 mb-2">This build uses dummy data. Pick an account to log in right away. Any password also works.</p>
+      <p class="small text-secondary mt-2 mb-2">Development only. Fills in an account from the backend's demo data; enter its password to log in.</p>
       <div v-for="group in demoGroups" :key="group.name" class="mt-2">
         <div class="demo-group">{{ group.name }}</div>
         <button
@@ -130,7 +149,7 @@ function submit() {
           :key="account.email"
           type="button"
           class="demo-account"
-          @click="finishLogin(account.email)"
+          @click="useDemo(account)"
         >
           {{ account.label }}
           <i class="bi bi-arrow-right" aria-hidden="true"></i>

@@ -25,11 +25,9 @@ const filtered = computed(() => {
     .filter((m) => !term || [m.full_name, m.email, levelLabel(m)].join(' ').toLowerCase().includes(term))
 })
 
-const mentorName = (mentee) => {
-  const mentorship = store.activeMentorshipForMentee(mentee.id)
-  return mentorship ? store.userById(mentorship.mentor_id).full_name : 'No mentor yet'
-}
-const sessionCount = (mentee) => store.sessionsForMentee(mentee.id).filter((s) => s.status === 'COMPLETED').length
+// The backend adds each mentee's active mentor and completed sessions to their row.
+const mentorName = (mentee) => mentee.mentor_name ?? 'No mentor yet'
+const sessionCount = (mentee) => mentee.completed_sessions ?? 0
 </script>
 
 <template>

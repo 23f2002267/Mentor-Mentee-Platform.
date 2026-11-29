@@ -25,7 +25,8 @@ const filtered = computed(() => {
 })
 
 const proofSummary = (mentor) => mentor.profile.proofs.find((p) => /\.(pdf|jpe?g|png)$/i.test(p)) ?? 'LinkedIn'
-const activeCount = (mentor) => store.activeMentorshipsForMentor(mentor.id).length
+// The backend adds each mentor's active mentee count to their row.
+const activeCount = (mentor) => mentor.active_mentees ?? 0
 </script>
 
 <template>

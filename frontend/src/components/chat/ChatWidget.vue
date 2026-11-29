@@ -99,7 +99,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
           <span class="flex-grow-1" style="min-width: 0">
             <span class="fw-semibold d-block text-truncate">{{ store.chatPartner(conversation, me.id).full_name }}</span>
             <span class="small text-secondary d-block text-truncate">
-              {{ store.messagesFor(conversation.id).at(-1)?.text ?? 'No messages yet' }}
+              {{ store.lastMessage(conversation.id)?.text ?? 'No messages yet' }}
             </span>
           </span>
           <span v-if="store.unreadCount(conversation.id, me.id)" class="badge rounded-pill text-bg-primary">

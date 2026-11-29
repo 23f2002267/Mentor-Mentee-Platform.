@@ -67,8 +67,9 @@ const router = createRouter({
   },
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const store = usePlatformStore()
+  await store.init() // restores a saved login before the first page decides who may see it
   const user = store.currentUser
 
   if (to.meta.guestOnly && user) return store.homeRoute(user)

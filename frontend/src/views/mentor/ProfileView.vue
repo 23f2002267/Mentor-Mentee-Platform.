@@ -27,10 +27,12 @@ const errors = computed(() => ({
   years_experience: form.years_experience !== '' && Number(form.years_experience) >= 0 ? '' : 'Enter a valid number of years.',
 }))
 
-function save() {
+const saving = ref(false)
+async function save() {
   attempted.value = true
-  if (Object.values(errors.value).some(Boolean)) return
-  store.updateProfile(me.value.id, {
+  if (Object.values(errors.value).some(Boolean) || saving.value) return
+  saving.value = true
+  await store.updateProfile(me.value.id, {
     full_name: form.full_name.trim(),
     photo: form.photo,
     profile: {
@@ -43,6 +45,7 @@ function save() {
       about: form.about.trim(),
     },
   })
+  saving.value = false
 }
 </script>
 

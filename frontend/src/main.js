@@ -11,5 +11,8 @@ import './assets/theme.css'
 
 import App from './App.vue'
 import router from './router'
+import { connectAuthRedirect, usePlatformStore } from './stores/platform'
 
-createApp(App).use(createPinia()).use(router).mount('#app')
+const app = createApp(App).use(createPinia()).use(router)
+connectAuthRedirect(usePlatformStore(), router)
+app.mount('#app')

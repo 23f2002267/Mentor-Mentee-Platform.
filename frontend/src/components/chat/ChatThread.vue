@@ -6,7 +6,7 @@ const drafts = reactive({})
 </script>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePlatformStore } from '@/stores/platform'
 import { clockTime, dayLabel, firstName } from '@/utils/format'
 
@@ -49,12 +49,26 @@ function scrollToLatest() {
   if (log.value) log.value.scrollTop = log.value.scrollHeight
 }
 
-function send() {
+async function send() {
   if (!canSend.value) return
-  store.sendMessage(props.conversation.id, me.value.id, draft.value.trim())
+  const text = draft.value.trim()
   draft.value = ''
   composer.value?.focus()
+  const sent = await store.sendMessage(props.conversation.id, me.value.id, text)
+  if (!sent && !draft.value) draft.value = text // keep the message so it can be sent again
 }
+
+// Fetch this conversation's messages now and every few seconds while it is open.
+let stopWatching = null
+watch(
+  () => props.conversation.id,
+  (id) => {
+    stopWatching?.()
+    stopWatching = store.watchConversation(id)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => stopWatching?.())
 
 function onEnter(event) {
   if (!event.isComposing) send()
@@ -63,7 +77,6 @@ function onEnter(event) {
 watch(
   [() => props.conversation.id, () => messages.value.length],
   async () => {
-    store.markConversationRead(props.conversation.id, me.value.id)
     await nextTick()
     scrollToLatest()
   },

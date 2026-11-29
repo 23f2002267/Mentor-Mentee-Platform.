@@ -31,11 +31,13 @@ const errors = computed(() => ({
   secondary: form.secondary ? '' : 'Select a secondary category.',
 }))
 
-function save() {
+const saving = ref(false)
+async function save() {
   attempted.value = true
-  if (Object.values(errors.value).some(Boolean)) return
+  if (Object.values(errors.value).some(Boolean) || saving.value) return
+  saving.value = true
   const changedNeed = form.primary !== firstNeed?.primary || form.secondary !== firstNeed?.name
-  store.updateProfile(me.value.id, {
+  await store.updateProfile(me.value.id, {
     full_name: form.full_name.trim(),
     photo: form.photo,
     profile: {
@@ -45,6 +47,7 @@ function save() {
       ...(changedNeed ? { needs: [{ primary: form.primary, name: form.secondary, is_primary: true }] } : {}),
     },
   })
+  saving.value = false
 }
 </script>
 

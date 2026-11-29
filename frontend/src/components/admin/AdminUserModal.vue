@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import ReasonModal from '@/components/ReasonModal.vue'
 import StatusPill from '@/components/StatusPill.vue'
@@ -13,7 +13,17 @@ const props = defineProps({ userId: { type: String, required: true } })
 const emit = defineEmits(['close'])
 
 const store = usePlatformStore()
-const user = computed(() => store.userById(props.userId))
+// The table row shows straight away; the full record (documents, mentorships, feedback) loads from the API.
+const detail = ref(null)
+const user = computed(() => detail.value ?? store.userById(props.userId))
+async function loadDetail() {
+  try {
+    detail.value = await store.loadUserDetail(props.userId)
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  }
+}
+onMounted(loadDetail)
 const isMentor = computed(() => user.value.role === 'MENTOR')
 const isPending = computed(() => user.value.status === 'UNDER_REVIEW')
 const isRestricted = computed(() => user.value.status === 'RESTRICTED')
@@ -24,16 +34,28 @@ const title = computed(() => {
 })
 const joined = computed(() => `${isMentor.value ? 'Applied' : 'Registered'} ${timeAgo(user.value.created_at)}`)
 
-const mentorships = computed(() =>
-  store.db.mentorships.filter(
-    (m) => (isMentor.value ? m.mentor_id : m.mentee_id) === props.userId && ['ACTIVE', 'ENDED'].includes(m.status),
-  ),
-)
-const counterpart = (m) => store.userById(isMentor.value ? m.mentee_id : m.mentor_id)
-const meetingCount = (m) => store.db.sessions.filter((s) => s.mentorship_id === m.id && s.status === 'COMPLETED').length
+const mentorships = computed(() => detail.value?.mentorships ?? [])
+const counterpart = (m) => ({ full_name: m.counterpart_name })
+const meetingCount = (m) => m.meeting_count
 
 // Written feedback from both sides of this person's mentorships (US-13).
-const feedback = computed(() => store.feedbackForUser(props.userId))
+const pillByLabel = {
+  Positive: 'pill-success', Confirmed: 'pill-success',
+  Neutral: 'pill-warning',
+  Negative: 'pill-danger', 'Needs Attention / Negative': 'pill-danger', Disputed: 'pill-danger',
+  'Overall Progress Tracking': 'pill-neutral',
+}
+const feedback = computed(() =>
+  (detail.value?.feedback ?? []).map((entry) => ({
+    id: entry.id,
+    author: { id: entry.author_id, full_name: entry.author_name, role: entry.author_role, photo: null },
+    text: entry.text,
+    at: entry.at,
+    context: entry.context,
+    pillLabel: entry.label,
+    pillClass: pillByLabel[entry.label] ?? 'pill-warning',
+  })),
+)
 const feedbackFilter = ref('ALL')
 const filters = computed(() => [
   { key: 'ALL', label: 'All', count: feedback.value.length },
@@ -46,22 +68,28 @@ const visibleFeedback = computed(() =>
 
 const dialog = ref(null) // 'reject' | 'restrict'
 
-function accept() {
-  store.approveUser(props.userId)
-  emit('close')
+const busy = ref(false)
+async function act(action) {
+  if (busy.value) return
+  busy.value = true
+  const done = await action()
+  busy.value = false
+  if (done) emit('close')
 }
+const accept = () => act(() => store.approveUser(props.userId))
 function onReason(payload) {
-  if (dialog.value === 'reject') store.rejectUser(props.userId, payload)
-  else store.restrictUser(props.userId, payload)
+  const kind = dialog.value
   dialog.value = null
-  emit('close')
+  act(() => (kind === 'reject' ? store.rejectUser(props.userId, payload) : store.restrictUser(props.userId, payload)))
 }
-function lift() {
-  store.liftRestriction(props.userId)
-  emit('close')
-}
-function previewFile() {
-  store.toast('Demo mode: uploaded files are not stored yet.', 'warning')
+const lift = () => act(() => store.liftRestriction(props.userId))
+
+// Opens an uploaded file (by its name) through a short-lived signed link.
+function previewFile(name) {
+  const documents = detail.value?.documents ?? []
+  const document = [...documents].reverse().find((d) => d.original_filename === name) ?? documents.at(-1)
+  if (document) store.openDocument(document.id)
+  else store.toast('No file has been uploaded.', 'warning')
 }
 const isLink = (proof) => !/\.(pdf|jpe?g|png)$/i.test(proof)
 const proofHref = (proof) => (proof.startsWith('http') ? proof : `https://${proof}`)
@@ -96,7 +124,7 @@ const proofHref = (proof) => (proof.startsWith('http') ? proof : `https://${proo
           <div class="row g-2 mb-3">
             <div v-for="proof in user.profile.proofs" :key="proof" class="col-6">
               <a v-if="isLink(proof)" class="btn btn-neutral btn-sm fw-normal w-100 text-truncate" :href="proofHref(proof)" target="_blank" rel="noopener noreferrer">{{ proof }}</a>
-              <button v-else type="button" class="btn btn-neutral btn-sm fw-normal w-100 text-truncate" @click="previewFile">{{ proof }}</button>
+              <button v-else type="button" class="btn btn-neutral btn-sm fw-normal w-100 text-truncate" @click="previewFile(proof)">{{ proof }}</button>
             </div>
           </div>
         </template>
@@ -116,8 +144,8 @@ const proofHref = (proof) => (proof.startsWith('http') ? proof : `https://${proo
           </div>
           <div class="form-label">Verification document</div>
           <div class="d-flex align-items-center gap-3 mb-3">
-            <button type="button" class="btn btn-neutral btn-sm fw-normal flex-grow-1" @click="previewFile">{{ user.profile.document }}</button>
-            <a href="#" class="small" @click.prevent="previewFile">View file</a>
+            <button type="button" class="btn btn-neutral btn-sm fw-normal flex-grow-1" @click="previewFile(user.profile.document)">{{ user.profile.document }}</button>
+            <a href="#" class="small" @click.prevent="previewFile(user.profile.document)">View file</a>
           </div>
         </template>
 
@@ -176,11 +204,11 @@ const proofHref = (proof) => (proof.startsWith('http') ? proof : `https://${proo
     <template #footer>
       <span v-if="!isRestricted" class="small text-secondary me-auto">{{ isPending ? 'Reject' : 'Restrict' }} asks for feedback</span>
       <template v-if="isPending">
-        <button type="button" class="btn btn-soft-danger px-4" @click="dialog = 'reject'">Reject</button>
-        <button type="button" class="btn btn-soft-success px-4" @click="accept">Accept</button>
+        <button type="button" class="btn btn-soft-danger px-4" :disabled="busy" @click="dialog = 'reject'">Reject</button>
+        <button type="button" class="btn btn-soft-success px-4" :disabled="busy" @click="accept">Accept</button>
       </template>
-      <button v-else-if="isRestricted" type="button" class="btn btn-soft-success px-4" @click="lift">Lift restriction</button>
-      <button v-else type="button" class="btn btn-soft-danger px-4" @click="dialog = 'restrict'">Restrict</button>
+      <button v-else-if="isRestricted" type="button" class="btn btn-soft-success px-4" :disabled="busy" @click="lift">Lift restriction</button>
+      <button v-else type="button" class="btn btn-soft-danger px-4" :disabled="busy" @click="dialog = 'restrict'">Restrict</button>
     </template>
 
     <ReasonModal

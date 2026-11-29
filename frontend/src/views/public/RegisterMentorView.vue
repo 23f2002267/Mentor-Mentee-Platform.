@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AuthSplit from '@/components/AuthSplit.vue'
 import { useCountdown } from '@/composables/useCountdown'
@@ -14,14 +14,35 @@ const highlights = [
 
 const store = usePlatformStore()
 const router = useRouter()
-const invite = computed(() => store.nextAlumniInvite)
 const resend = useCountdown()
+const thisYear = new Date().getFullYear()
 
 const attempted = ref(false)
 const otpSent = ref(false)
-const form = reactive({ current_role: '', profile_url: '', domains: [], years_experience: '', otp: '' })
+const sending = ref(false)
+const submitting = ref(false)
+const formError = ref('')
+const emailError = ref('')
+const form = reactive({
+  email: '',
+  full_name: '',
+  graduation_year: '',
+  current_role: '',
+  profile_url: '',
+  domains: [],
+  years_experience: '',
+  otp: '',
+})
+watch(() => form.email, () => (emailError.value = ''))
 
+const emailValid = computed(() => /^\S+@\S+\.\S+$/.test(form.email.trim()))
 const errors = computed(() => ({
+  email: !emailValid.value ? 'Enter a valid email address.' : emailError.value,
+  full_name: form.full_name.trim() ? '' : 'Enter your full name.',
+  graduation_year:
+    /^\d{4}$/.test(String(form.graduation_year)) && form.graduation_year >= 1959 && form.graduation_year <= thisYear
+      ? ''
+      : `Enter a year between 1959 and ${thisYear}.`,
   current_role: form.current_role.trim() ? '' : 'Enter your current role or programme.',
   profile_url: /^https?:\/\/\S+\.\S+/.test(form.profile_url.trim()) ? '' : 'Enter a full URL starting with https://',
   domains: form.domains.length ? '' : 'Select at least one domain.',
@@ -30,22 +51,52 @@ const errors = computed(() => ({
 }))
 const show = (field) => attempted.value && errors.value[field]
 
-function sendOtp() {
-  otpSent.value = true
-  resend.start()
-  store.toast('Demo mode: any 6 digits will work as the code.')
+async function sendOtp() {
+  formError.value = ''
+  if (!emailValid.value) {
+    attempted.value = true
+    return
+  }
+  sending.value = true
+  try {
+    await store.sendMentorCode(form.email.trim())
+    otpSent.value = true
+    resend.start()
+    store.toast(`We emailed a 6-digit code to ${form.email.trim()}.`)
+  } catch (error) {
+    if (error.code === 'EMAIL_TAKEN') {
+      emailError.value = error.message
+      attempted.value = true
+    } else {
+      formError.value = error.message
+    }
+  } finally {
+    sending.value = false
+  }
 }
 
-function submit() {
+async function submit() {
   attempted.value = true
-  if (Object.values(errors.value).some(Boolean)) return
-  store.applyAsMentor({
-    current_role: form.current_role.trim(),
-    profile_url: form.profile_url.trim(),
-    domains: form.domains,
-    years_experience: Number(form.years_experience),
-  })
-  router.push('/mentor/dashboard')
+  formError.value = ''
+  if (Object.values(errors.value).some(Boolean) || submitting.value) return
+  submitting.value = true
+  try {
+    await store.registerMentor({
+      email: form.email.trim(),
+      full_name: form.full_name.trim(),
+      graduation_year: Number(form.graduation_year),
+      current_role: form.current_role.trim(),
+      profile_url: form.profile_url.trim(),
+      domains: form.domains,
+      years_experience: Number(form.years_experience),
+      otp: form.otp,
+    })
+    router.push('/mentor/dashboard')
+  } catch (error) {
+    formError.value = error.message
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -53,24 +104,27 @@ function submit() {
   <AuthSplit title="Share what you wish someone had told you." :items="highlights" :form-width="580">
     <h1 class="auth-title">Become a mentor</h1>
 
-    <template v-if="invite">
-      <p class="text-secondary mb-4">Welcome, {{ invite.full_name }}. Your alumni details are pre-filled from IITM records.</p>
+    <p class="text-secondary mb-4">For IITM BS graduates. An admin reviews every application before you can take mentees.</p>
 
-      <form novalidate @submit.prevent="submit">
+    <form novalidate @submit.prevent="submit">
         <div class="row g-3 mb-3">
-          <div class="col-sm-7">
-            <label class="form-label" for="alumni-email">Alumni email (read-only)</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
-              <input id="alumni-email" class="form-control" :value="invite.email" readonly />
+          <div class="col-12">
+            <label class="form-label" for="alumni-email">Email</label>
+            <div class="input-group has-validation">
+              <span class="input-group-text bg-white"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+              <input id="alumni-email" v-model="form.email" type="email" autocomplete="username" class="form-control" :class="{ 'is-invalid': show('email') }" placeholder="e.g. name@alumni.iitm.ac.in" :readonly="otpSent" />
+              <div class="invalid-feedback">{{ errors.email }}</div>
             </div>
           </div>
+          <div class="col-sm-7">
+            <label class="form-label" for="full-name">Full name</label>
+            <input id="full-name" v-model="form.full_name" autocomplete="name" class="form-control" :class="{ 'is-invalid': show('full_name') }" placeholder="e.g. Rahul Verma" />
+            <div class="invalid-feedback">{{ errors.full_name }}</div>
+          </div>
           <div class="col-sm-5">
-            <label class="form-label" for="grad-year">Graduation year (read-only)</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
-              <input id="grad-year" class="form-control" :value="invite.graduation_year" readonly />
-            </div>
+            <label class="form-label" for="grad-year">Graduation year</label>
+            <input id="grad-year" v-model.number="form.graduation_year" type="number" min="1959" :max="thisYear" class="form-control" :class="{ 'is-invalid': show('graduation_year') }" placeholder="e.g. 2023" />
+            <div class="invalid-feedback">{{ errors.graduation_year }}</div>
           </div>
           <div class="col-12">
             <label class="form-label" for="role">Current company / Higher studies role</label>
@@ -120,7 +174,7 @@ function submit() {
             <label class="form-label" for="mentor-otp">Email OTP</label>
             <div class="input-group has-validation">
               <input id="mentor-otp" v-model="form.otp" inputmode="numeric" maxlength="6" class="form-control" :class="{ 'is-invalid': show('otp') }" placeholder="6-digit code" />
-              <button type="button" class="btn btn-outline-primary" :disabled="resend.running.value" @click="sendOtp">
+              <button type="button" class="btn btn-outline-primary" :disabled="resend.running.value || sending" @click="sendOtp">
                 {{ resend.running.value ? `Resend in ${resend.label.value}` : 'Send OTP' }}
               </button>
               <div class="invalid-feedback">{{ errors.otp }}</div>
@@ -128,13 +182,12 @@ function submit() {
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-lg w-100">Verify and activate profile</button>
-      </form>
-    </template>
-
-    <div v-else class="notice notice-warning mt-3">
-      All demo alumni invites have been used. Refresh the page to restore the demo data and try again.
-    </div>
+        <div v-if="formError" class="notice notice-danger small mb-3" role="alert">{{ formError }}</div>
+        <button type="submit" class="btn btn-primary btn-lg w-100" :disabled="submitting">
+          {{ submitting ? 'Submitting...' : 'Verify and activate profile' }}
+        </button>
+        <p class="small text-secondary mt-2 mb-0">We'll email you a temporary password. You can change it after you log in.</p>
+    </form>
 
     <p class="text-center mt-4 mb-0">
       Already have an account? <RouterLink to="/login">Log in</RouterLink>

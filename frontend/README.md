@@ -1,10 +1,10 @@
 # Student Mentoring & Career Support: Frontend
 
-Vue 3, Vue Router, Pinia and Bootstrap 5 (CSS only). Everything runs on in-memory dummy data, with no backend or storage.
+Vue 3, Vue Router, Pinia and Bootstrap 5 (CSS only), connected to the FastAPI backend in `../backend`.
 
 ## Run it
 
-Requires Node.js 20.19+ or 22.12+.
+Requires Node.js 20.19+ or 22.12+, and the backend running (see `../backend/README.md`).
 
 ```sh
 cd frontend
@@ -12,39 +12,38 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints. To make a production build, run `npm run build`.
+Open the URL Vite prints. In development, Vite forwards every `/api` request to the backend at `http://localhost:8000`. Set `VITE_API_PROXY` if the backend runs elsewhere.
 
-## Demo logins
+## Production build
 
-The login page lists one-click demo accounts for every role and state. Any password works, and any 6-digit OTP works during registration.
+```sh
+npm run build
+```
 
-| Role | Email | Shows |
-| --- | --- | --- |
-| Mentee | `21f1000123@ds.study.iitm.ac.in` | Matched with a mentor |
-| Mentee | `22f1000311@ds.study.iitm.ac.in` | No mentor, 2 open requests |
-| Mentee | `24f1000111@ds.study.iitm.ac.in` | Account under review |
-| Mentee | `24f1000555@ds.study.iitm.ac.in` | Registration rejected |
-| Mentor | `rahul.v@alumni.iitm.ac.in` | Active mentee, extra-capacity prompt |
-| Mentor | `meera.j@alumni.iitm.ac.in` | No mentee, 1 incoming request |
-| Mentor | `anil.r@alumni.iitm.ac.in` | Mentee has asked to end |
-| Admin | `admin@study.iitm.ac.in` | Admin console |
+This writes static files to `dist/`. The app calls the API at `/api` on the same domain by default, so serve `dist/` and the backend behind one domain (for example, a reverse proxy sending `/api` to the backend). To call an API on another domain, build with `VITE_API_URL=https://api.example.com/api` and add the frontend's address to the backend's `CORS_ORIGINS`. Serve `index.html` for every unknown path, because the app uses browser history routes. See `.env.example`.
 
-This is UI only: there is no backend and nothing is saved. Changes stay in memory, so actions carry across roles while you click around (approve a registration as admin, then log in as that student). Refreshing the page logs you out and restores the original dummy data. Chat works the same way: messages appear for the other person when you log in as them, with no live delivery.
+## How it talks to the API
+
+- `src/api/client.js` sends the requests, adds the login token, and turns the backend's error replies into `ApiError` with `code` and `message`.
+- `src/stores/platform.js` loads each role's data from the API and exposes it to the pages. Every change calls the API, then reloads what changed. Data refreshes every 15 seconds, and an open chat every 4 seconds.
+- The login token lives in `sessionStorage`, or in `localStorage` with "Remember me". An expired or revoked login sends the user back to the login page.
+
+## Development logins
+
+The backend starts with one admin from its `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`). Everyone else signs up through the app; in development, verification codes and temporary passwords are saved in `backend/outbox/` instead of being emailed.
+
+The login page shows a "Try a demo account" panel in development builds only. It fills in an email from the backend's test data (`backend/tests/demo_data.py`), which works only if that data was loaded into your local database.
 
 ## Project layout
 
 ```
 src/
+  api/client.js        API requests, login token and error handling
   constants/enums.js   Enums from the ER and class diagrams
-  data/seed.js         Dummy data, shaped like the ER tables
-  stores/platform.js   Dummy data state and UI actions
+  stores/platform.js   Data from the API and the actions that change it
   router/index.js      Routes and role/status guards
   layouts/             Public and dashboard page frames
-  components/          Shared pieces, plus admin/, mentee/ and mentor/ modals
+  components/          Shared pieces, plus admin/, chat/, mentee/ and mentor/ components
   views/               Pages: public/, mentee/, mentor/, admin/, shared/
   assets/theme.css     Bootstrap theme overrides
 ```
-
-## Connecting the backend
-
-Views only talk to `stores/platform.js`. Replace each store action with an API call and load the data from the server, then delete `data/seed.js`. Field names already match the ER diagram.

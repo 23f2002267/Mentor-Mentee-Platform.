@@ -62,8 +62,9 @@ const endRequests = computed(() =>
 )
 
 const endingFor = ref(null)
-function submitEnd({ reason, feedback }) {
-  const request = store.requestEnd(endingFor.value.id, me.value.id, reason, feedback)
+async function submitEnd({ reason, feedback }) {
+  const request = await store.requestEnd(endingFor.value.id, me.value.id, reason, feedback)
+  if (!request) return
   endingFor.value = null
   router.push(`/mentor/end-mentorship/${request.id}`)
 }

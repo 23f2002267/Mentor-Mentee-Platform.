@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppBrand from '@/components/AppBrand.vue'
+import ChangePasswordModal from '@/components/ChangePasswordModal.vue'
 import ChatWidget from '@/components/chat/ChatWidget.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import StatusPill from '@/components/StatusPill.vue'
@@ -16,6 +17,9 @@ const user = computed(() => store.currentUser)
 const isVerified = computed(() => user.value?.status === 'VERIFIED')
 const isAdmin = computed(() => user.value?.role === 'ADMIN')
 // The chat page already shows the conversation, so the floating widget steps aside there.
+// A mentor who signed up without a password is asked to replace the emailed temporary one (once per visit).
+const passwordPromptDismissed = ref(false)
+const showPasswordPrompt = computed(() => Boolean(user.value?.must_change_password) && !passwordPromptDismissed.value)
 const showChatWidget = computed(() => !isAdmin.value && isVerified.value && !route.name?.toString().endsWith('-chat'))
 
 const navItems = computed(() => {
@@ -59,8 +63,8 @@ const navItems = computed(() => {
 // Tablets and small laptops start collapsed so the content keeps its width.
 const sidebarCollapsed = ref(window.innerWidth >= 768 && window.innerWidth < 1200)
 
-function logout() {
-  store.logout()
+async function logout() {
+  await store.logout()
   router.push('/')
 }
 </script>
@@ -108,5 +112,6 @@ function logout() {
       </main>
     </div>
     <ChatWidget v-if="showChatWidget" />
+    <ChangePasswordModal v-if="showPasswordPrompt" temporary @close="passwordPromptDismissed = true" />
   </div>
 </template>

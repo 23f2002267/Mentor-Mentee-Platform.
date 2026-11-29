@@ -11,10 +11,13 @@ const topic = ref(needsSummary(me.value).at(-1) ?? '')
 const message = ref(me.value.profile.other_description ?? '')
 const attempted = ref(false)
 
-function submit() {
+const busy = ref(false)
+async function submit() {
   attempted.value = true
-  if (!topic.value.trim() || !message.value.trim()) return
-  store.askAdminForMentor(me.value.id, topic.value.trim(), message.value.trim())
+  if (!topic.value.trim() || !message.value.trim() || busy.value) return
+  busy.value = true
+  await store.askAdminForMentor(me.value.id, topic.value.trim(), message.value.trim())
+  busy.value = false
   emit('close')
 }
 </script>
