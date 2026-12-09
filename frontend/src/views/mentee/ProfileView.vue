@@ -3,33 +3,32 @@ import { computed, reactive, ref } from 'vue'
 import ChangePasswordModal from '@/components/ChangePasswordModal.vue'
 import DocumentsCard from '@/components/DocumentsCard.vue'
 import ProfilePhotoCard from '@/components/ProfilePhotoCard.vue'
-import TagEditor from '@/components/TagEditor.vue'
-import { AcademicLevel, PrimaryCategory, SecondaryCategories } from '@/constants/enums'
+import MultiSelectDropdown from '@/components/MultiSelectDropdown.vue'
+import { AcademicLevel, MentorTags } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
 
 const store = usePlatformStore()
 const me = computed(() => store.currentUser)
-const firstNeed = me.value.profile.needs.find((n) => n.is_primary) ?? me.value.profile.needs[0]
+
+// What the student wants help with, in the same groups as the Find a mentor filters. Saved as their interests.
+const interestGroups = [
+  { key: 'jobs', label: 'Jobs' },
+  { key: 'skills', label: 'Skills' },
+  { key: 'study', label: 'Further Study' },
+]
 
 const form = reactive({
   full_name: me.value.full_name,
   photo: me.value.photo,
   academic_level: me.value.profile.academic_level,
-  primary: firstNeed?.primary ?? 'OTHER',
-  secondary: firstNeed?.name ?? 'Other',
-  interests: [...me.value.profile.interests],
+  interests: Object.fromEntries(interestGroups.map((g) => [g.key, me.value.profile.interests.filter((t) => MentorTags[g.key].includes(t))])),
   about: me.value.profile.about,
 })
 const attempted = ref(false)
 const showPassword = ref(false)
 
-const secondaryOptions = computed(() => [...(SecondaryCategories[form.primary] ?? []), 'Other'])
-function onPrimaryChange() {
-  form.secondary = form.primary === 'OTHER' ? 'Other' : ''
-}
 const errors = computed(() => ({
   full_name: form.full_name.trim() ? '' : 'Enter your name.',
-  secondary: form.secondary ? '' : 'Select a secondary category.',
 }))
 
 const saving = ref(false)
@@ -37,15 +36,13 @@ async function save() {
   attempted.value = true
   if (Object.values(errors.value).some(Boolean) || saving.value) return
   saving.value = true
-  const changedNeed = form.primary !== firstNeed?.primary || form.secondary !== firstNeed?.name
   await store.updateProfile(me.value.id, {
     full_name: form.full_name.trim(),
     photo: form.photo,
     profile: {
       academic_level: form.academic_level,
-      interests: form.interests,
+      interests: interestGroups.flatMap((g) => form.interests[g.key]),
       about: form.about.trim(),
-      ...(changedNeed ? { needs: [{ primary: form.primary, name: form.secondary, is_primary: true }] } : {}),
     },
   })
   saving.value = false
@@ -80,27 +77,12 @@ async function save() {
             <label class="form-label" for="p-email">Institute email (locked)</label>
             <input id="p-email" class="form-control" :value="me.email" readonly />
           </div>
-          <div class="row g-3">
-            <div class="col-sm-6">
-              <label class="form-label" for="p-primary">Primary Category</label>
-              <select id="p-primary" v-model="form.primary" class="form-select" @change="onPrimaryChange">
-                <option v-for="(label, key) in PrimaryCategory" :key="key" :value="key">{{ label }}</option>
-              </select>
-            </div>
-            <div v-if="form.primary !== 'OTHER'" class="col-sm-6">
-              <label class="form-label" for="p-secondary">Secondary Category</label>
-              <select id="p-secondary" v-model="form.secondary" class="form-select" :class="{ 'is-invalid': attempted && errors.secondary }">
-                <option value="" disabled>Select</option>
-                <option v-for="option in secondaryOptions" :key="option" :value="option">{{ option }}</option>
-              </select>
-              <div class="invalid-feedback">{{ errors.secondary }}</div>
-            </div>
-          </div>
         </div>
       </div>
-      <div class="mb-3">
-        <div class="form-label">Interests</div>
-        <TagEditor v-model="form.interests" />
+      <div class="row g-3 mb-3">
+        <div v-for="group in interestGroups" :key="group.key" class="col-md-4">
+          <MultiSelectDropdown v-model="form.interests[group.key]" :label="group.label" :options="MentorTags[group.key]" />
+        </div>
       </div>
       <div class="mb-4">
         <label class="form-label" for="p-about">About me</label>
