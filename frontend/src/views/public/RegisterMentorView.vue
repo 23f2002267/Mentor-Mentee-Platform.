@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AuthSplit from '@/components/AuthSplit.vue'
+import MultiSelectDropdown from '@/components/MultiSelectDropdown.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { MentorDomainGroups, SecondaryCategories } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
@@ -29,12 +30,14 @@ const form = reactive({
   graduation_year: '',
   current_role: '',
   profile_url: '',
-  domains: [],
+  // Chosen domains, one list per group: Job / Career, Skill Acquisition, Course / Academic Prep.
+  domains: Object.fromEntries(MentorDomainGroups.map((g) => [g.key, []])),
   years_experience: '',
   otp: '',
 })
 watch(() => form.email, () => (emailError.value = ''))
 
+const chosenDomains = computed(() => MentorDomainGroups.flatMap((g) => form.domains[g.key]))
 const emailValid = computed(() => /^\S+@\S+\.\S+$/.test(form.email.trim()))
 const errors = computed(() => ({
   email: !emailValid.value ? 'Enter a valid email address.' : emailError.value,
@@ -45,7 +48,7 @@ const errors = computed(() => ({
       : `Enter a year between 1959 and ${thisYear}.`,
   current_role: form.current_role.trim() ? '' : 'Enter your current role or programme.',
   profile_url: /^https?:\/\/\S+\.\S+/.test(form.profile_url.trim()) ? '' : 'Enter a full URL starting with https://',
-  domains: form.domains.length ? '' : 'Select at least one domain.',
+  domains: chosenDomains.value.length ? '' : 'Select at least one domain.',
   years_experience: form.years_experience !== '' && Number(form.years_experience) >= 0 ? '' : 'Enter your years of experience.',
   otp: !otpSent.value ? 'Send yourself a code first.' : /^\d{6}$/.test(form.otp) ? '' : 'Enter the 6-digit code.',
 }))
@@ -87,7 +90,7 @@ async function submit() {
       graduation_year: Number(form.graduation_year),
       current_role: form.current_role.trim(),
       profile_url: form.profile_url.trim(),
-      domains: form.domains,
+      domains: chosenDomains.value,
       years_experience: Number(form.years_experience),
       otp: form.otp,
     })
@@ -145,16 +148,11 @@ async function submit() {
         </div>
 
         <fieldset class="mb-3">
-          <legend class="form-label mb-2">Mentoring domains (select all that apply)</legend>
-          <div class="domain-box" :class="{ 'border-danger': show('domains') }">
-            <div v-for="group in MentorDomainGroups" :key="group.key" class="domain-group">
-              <div class="domain-heading">{{ group.label }}</div>
-              <div class="d-flex flex-wrap gap-2">
-                <template v-for="domain in SecondaryCategories[group.key]" :key="domain">
-                  <input :id="`d-${domain}`" v-model="form.domains" class="btn-check" type="checkbox" :value="domain" />
-                  <label class="chip domain-chip" :for="`d-${domain}`">{{ domain }}</label>
-                </template>
-              </div>
+          <legend class="form-label mb-1">Mentoring domains</legend>
+          <p class="field-hint mt-0 mb-2">You can select more than one option in each list.</p>
+          <div class="row g-3">
+            <div v-for="group in MentorDomainGroups" :key="group.key" class="col-12">
+              <MultiSelectDropdown v-model="form.domains[group.key]" :label="group.label" :options="SecondaryCategories[group.key]" :invalid="Boolean(show('domains'))" />
             </div>
           </div>
           <div v-if="show('domains')" class="text-danger small mt-1">{{ errors.domains }}</div>
@@ -200,12 +198,4 @@ async function submit() {
 
 <style scoped>
 .auth-title { font-size: 1.7rem; font-weight: 700; margin-bottom: 0.4rem; }
-.domain-box { padding: 0.25rem 1rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-muted); }
-.domain-group { padding: 0.75rem 0; }
-.domain-group + .domain-group { border-top: 1px solid var(--line); }
-.domain-heading { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.5rem; }
-.domain-chip { cursor: pointer; margin: 0; }
-.domain-chip:hover { border-color: var(--brand); }
-.btn-check:checked + .domain-chip { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 500; }
-.btn-check:focus-visible + .domain-chip { outline: 2px solid var(--brand); outline-offset: 2px; }
 </style>
