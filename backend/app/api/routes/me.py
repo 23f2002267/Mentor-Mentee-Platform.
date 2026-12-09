@@ -1,5 +1,6 @@
 """The logged-in user's own profile and documents (S1-5)."""
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Request, UploadFile
@@ -49,7 +50,7 @@ def list_documents(user: CurrentUser) -> list[DocumentOut]:
     return [DocumentOut.model_validate(d, from_attributes=True) for d in sorted_documents(user)]
 
 
-@router.post("/documents", status_code=201, response_model=DocumentOut, summary="Upload a verification document", openapi_extra=errors(NO_PROFILE=400, TOO_MANY_DOCUMENTS=409, INVALID_DOCUMENT_TYPE=422, INVALID_FILE=422, INVALID_FILE_TYPE=422, FILE_TOO_LARGE=422))
+@router.post("/documents", status_code=201, response_model=DocumentOut, summary="Upload a verification document", openapi_extra=errors(NO_PROFILE=400, NOT_REJECTED=409, TOO_MANY_DOCUMENTS=409, INVALID_DOCUMENT_TYPE=422, INVALID_FILE=422, INVALID_FILE_TYPE=422, FILE_TOO_LARGE=422))
 def upload_document(
     user: CurrentUser,
     db: Db,
@@ -60,9 +61,17 @@ def upload_document(
         Form(description="Mentees: STUDENT_ID (default) or ADMISSION_LETTER. Mentors: DEGREE_CERTIFICATE, ALUMNI_ID, OFFER_LETTER or OTHER (default)."),
     ] = None,
 ) -> DocumentOut:
-    """For a clearer student ID after a rejection, or for mentor proofs (F-04, F-22)."""
+    """Only while the registration is rejected, for example a clearer student ID (F-22, issue #11). Then call
+    `POST /me/resubmit` to send the account back for review."""
     document = profiles.add_document(db, storage, user, file.file.read(MAX_DOCUMENT_BYTES + 1), file.filename, document_type)
     return DocumentOut.model_validate(document, from_attributes=True)
+
+
+@router.delete("/documents/{document_id}", status_code=204, summary="Delete one of my documents", openapi_extra=errors(NOT_FOUND=404, NOT_REJECTED=409, LAST_DOCUMENT=409))
+def delete_document(document_id: uuid.UUID, user: CurrentUser, db: Db, storage: Storage) -> None:
+    """Only while the registration is rejected. To replace a document, upload the new one, then delete the old
+    one: a mentee must keep at least one (issue #11)."""
+    profiles.delete_document(db, storage, user, document_id)
 
 
 @router.get("/mentorships", response_model=list[MatchOut], summary="My active mentorships, with contact details")

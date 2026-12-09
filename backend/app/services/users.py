@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.models import AdminAction, User
-from app.models.enums import AccountStatus, AdminActionType, DocumentType, UserRole
+from app.models.enums import AccountStatus, AdminActionType, DocumentType, EscalationStatus, EscalationType, UserRole
 from app.reference import INDUSTRY_LABELS, REJECTION_REASON_LABELS
 from app.schemas.common import Email, Name, Password
 from app.schemas.users import MenteeProfileOut, MentorProfileOut, NeedOut, ReviewFeedbackOut, UserOut
@@ -125,6 +125,9 @@ def build_user_out(
             interests=[tag.name for tag in mentee.interests],
             about=mentee.about or "",
             document=student_ids[-1].original_filename if student_ids else None,
+            waiting_for_admin=any(
+                e.type == EscalationType.STALLED and e.status == EscalationStatus.OPEN for e in mentee.escalations
+            ),
         )
     elif user.mentor_profile is not None:
         mentor = user.mentor_profile
