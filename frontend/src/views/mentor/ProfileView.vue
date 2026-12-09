@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import ChangePasswordModal from '@/components/ChangePasswordModal.vue'
+import DocumentsCard from '@/components/DocumentsCard.vue'
 import ProfilePhotoCard from '@/components/ProfilePhotoCard.vue'
 import TagEditor from '@/components/TagEditor.vue'
 import { Industries } from '@/constants/enums'
@@ -106,6 +107,7 @@ async function save() {
         <label class="form-label" for="m-about">About me</label>
         <textarea id="m-about" v-model="form.about" rows="3" class="form-control"></textarea>
       </div>
+      <DocumentsCard class="mb-4" />
     </div>
     <div class="d-flex justify-content-center gap-3">
       <button type="button" class="btn btn-neutral" @click="showPassword = true">Change password</button>

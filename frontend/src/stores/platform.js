@@ -398,6 +398,16 @@ export const usePlatformStore = defineStore('platform', () => {
   const nameOf = (userId) => userById(userId)?.full_name ?? 'The account'
   const loadUserDetail = (userId) => api.get(`/admin/users/${userId}`)
 
+  // The logged-in user's verification documents. Changing them is allowed only while the registration is rejected.
+  const loadMyDocuments = () => api.get('/me/documents')
+  function uploadDocument(file, documentType) {
+    const body = new FormData()
+    body.append('file', file)
+    if (documentType) body.append('document_type', documentType)
+    return api.post('/me/documents', body)
+  }
+  const deleteDocument = (documentId) => api.delete(`/me/documents/${documentId}`)
+
   async function openDocument(documentId) {
     // Open the tab first, so browsers don't block it as a pop-up after the request.
     const tab = window.open('', '_blank')
@@ -622,7 +632,7 @@ export const usePlatformStore = defineStore('platform', () => {
     recommendedMentors, weeklyCounts,
     homeRoute, login, logout, endSession, changePassword, registerMentee, verifyMenteeEmail, resendCode,
     sendMentorCode, registerMentor, updateProfile, resubmitForReview,
-    loadUserDetail, openDocument, approveUser, rejectUser, restrictUser, liftRestriction,
+    loadUserDetail, openDocument, loadMyDocuments, uploadDocument, deleteDocument, approveUser, rejectUser, restrictUser, liftRestriction,
     loadAvailableMentors, assignMentorManually, resolveConflict, rejectEscalation,
     searchMentors, requestMentor, withdrawRequest, askAdminForMentor, submitSessionFeedback,
     acceptRequest, declineRequest, optInForCapacity, dismissCapacityPrompt, createSession, logSession,
