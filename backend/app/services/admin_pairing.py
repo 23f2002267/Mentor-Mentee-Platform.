@@ -63,6 +63,8 @@ def open_escalations(session: Session, request: Request) -> list[EscalationOut]:
                 selectinload(Escalation.mentee).selectinload(MenteeProfile.user).selectinload(User.documents),
                 selectinload(Escalation.mentee).selectinload(MenteeProfile.needs).selectinload(MenteeGuidanceNeed.category),
                 selectinload(Escalation.mentee).selectinload(MenteeProfile.interests),
+                # Named here because a path that leads back to Escalation is otherwise loaded one row at a time.
+                selectinload(Escalation.mentee).selectinload(MenteeProfile.escalations),
             )
         )
     )

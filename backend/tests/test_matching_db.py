@@ -245,8 +245,11 @@ def test_ask_admin_rules(api, db_session):
     isha = user(db_session, isha_email)
     db_session.scalar(select(Mentorship).where(Mentorship.mentee_id == isha.id)).status = MentorshipStatus.ENDED
     db_session.flush()
-    assert api.post("/api/mentorship-requests/ask-admin", headers=login_as(db_session, isha_email), json=body).status_code == 204
+    isha_headers = login_as(db_session, isha_email)
+    assert api.get("/api/auth/me", headers=isha_headers).json()["profile"]["waiting_for_admin"] is False
+    assert api.post("/api/mentorship-requests/ask-admin", headers=isha_headers, json=body).status_code == 204
     assert db_session.scalar(select(Notification).where(Notification.message == "Isha Verma asked for a mentor to be assigned."))
+    assert api.get("/api/auth/me", headers=isha_headers).json()["profile"]["waiting_for_admin"] is True
 
 
 def test_admin_assigns_a_mentor_to_a_waiting_mentee(api, db_session):
@@ -255,9 +258,11 @@ def test_admin_assigns_a_mentor_to_a_waiting_mentee(api, db_session):
     assert [e["mentee"]["full_name"] for e in queue] == ["Neel Desai", "Dev Malhotra", "Ritika Sen"]  # oldest first
 
     neel_request = queue[0]
+    assert neel_request["mentee"]["profile"]["waiting_for_admin"] is True
     response = api.post(f"/api/admin/escalations/{neel_request['id']}/assign", headers=headers,
                         json={"mentor_id": str(user(db_session, ISHAAN).id)})
     assert response.json()["status"] == "RESOLVED"
+    assert response.json()["mentee"]["profile"]["waiting_for_admin"] is False  # not the value loaded before
     match = db_session.scalar(select(Mentorship).where(Mentorship.mentee_id == user(db_session, NEEL).id))
     assert match.status == MentorshipStatus.ACTIVE and match.assigned_by == user(db_session, ADMIN).id
     assert db_session.scalar(select(Notification).where(Notification.message == "An admin assigned Neel Desai to you."))
@@ -272,6 +277,7 @@ def test_admin_rejects_a_waiting_request(api, db_session):
     response = api.post(f"/api/admin/escalations/{dev_request['id']}/reject", headers=headers,
                         json={"reason": "Other", "feedback": "Please update your needs first."})
     assert response.json()["status"] == "REJECTED"
+    assert response.json()["mentee"]["profile"]["waiting_for_admin"] is False
     assert db_session.scalar(select(Notification).where(Notification.message == "An admin rejected your request: Please update your needs first."))
     again = api.post(f"/api/admin/escalations/{dev_request['id']}/reject", headers=headers, json={"reason": "Other", "feedback": "x"})
     assert again.json()["error"]["code"] == "ESCALATION_CLOSED"

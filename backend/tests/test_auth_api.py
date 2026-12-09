@@ -199,3 +199,8 @@ def test_profile_changes_are_checked_per_role():
         profiles._validate_profile(MentorProfileChanges, {"years_experience": -2, "profile_url": "nope"})
     locations = {tuple(item["loc"]) for item in error.value.errors()}
     assert locations == {("body", "profile", "years_experience"), ("body", "profile", "profile_url")}
+
+    # A mentee's page saving to a mentor account (a second login in another tab) is refused, not half-applied.
+    with pytest.raises(RequestValidationError) as error:
+        profiles._validate_profile(MentorProfileChanges, {"about": "Hi", "academic_level": "FOUNDATION", "interests": []})
+    assert {tuple(item["loc"]) for item in error.value.errors()} == {("body", "profile", "academic_level"), ("body", "profile", "interests")}

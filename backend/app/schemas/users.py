@@ -32,6 +32,7 @@ class MenteeProfileOut(BaseModel):
     interests: list[str]
     about: str
     document: str | None  # file name of the latest student ID upload
+    waiting_for_admin: bool = False  # an "Ask Admin" or manual-matching request is open (R-09)
 
 
 class MentorProfileOut(BaseModel):

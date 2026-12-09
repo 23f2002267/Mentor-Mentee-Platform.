@@ -104,7 +104,7 @@ class Escalation(Base):
     created_at: Mapped[datetime] = created_at()
     resolved_at: Mapped[datetime | None] = optional_timestamp()
 
-    mentee: Mapped[MenteeProfile] = relationship()
+    mentee: Mapped[MenteeProfile] = relationship(back_populates="escalations")
     mentorship: Mapped[Mentorship | None] = relationship()
     end_request: Mapped[EndRequest | None] = relationship()
     author: Mapped[User] = relationship(foreign_keys=[author_id])

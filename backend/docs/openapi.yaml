@@ -4215,6 +4215,10 @@ components:
           - type: string
           - type: 'null'
           title: Document
+        waiting_for_admin:
+          type: boolean
+          title: Waiting For Admin
+          default: false
       type: object
       required:
       - roll_number
@@ -4668,7 +4672,8 @@ components:
           - type: 'null'
           title: Profile
           description: For a mentee, the fields of MenteeProfileChanges. For a mentor,
-            the fields of MentorProfileChanges.
+            the fields of MentorProfileChanges. Any other field is refused with 422,
+            so nothing is saved.
       type: object
       title: ProfileUpdateIn
     ReportIn:
