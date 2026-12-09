@@ -4903,6 +4903,13 @@ components:
           maxLength: 2000
           title: Agenda
           default: ''
+        duration_mins:
+          type: integer
+          maximum: 480.0
+          minimum: 1.0
+          title: Duration Mins
+          description: Length in minutes, 1 to 480. Defaults to 60.
+          default: 60
       type: object
       required:
       - mentorship_id

@@ -97,6 +97,7 @@ def create(session: Session, mentor_user: User, data: SessionIn) -> MentorshipSe
         scheduled_at=data.scheduled_at,
         meeting_link=data.meeting_link,
         agenda=data.agenda or None,
+        duration_mins=data.duration_mins,
     )
     session.add(item)
     notify(session, mentorship.mentee_id, f'{mentor_user.full_name} scheduled "{data.topic}".', "/mentee/sessions")

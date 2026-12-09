@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import StatusPill from '@/components/StatusPill.vue'
 import SessionFeedbackModal from '@/components/mentee/SessionFeedbackModal.vue'
 import { usePlatformStore } from '@/stores/platform'
-import { dateTimeRange, shortDate } from '@/utils/format'
+import { dateTimeRange, duration, shortDate } from '@/utils/format'
 
 const store = usePlatformStore()
 const route = useRoute()
@@ -34,6 +34,7 @@ const feedbackFor = ref(null)
           <strong>{{ session.topic }}</strong>
           <span class="dot-sep">{{ store.sessionMentor(session).full_name }}</span>
           <span class="dot-sep">{{ dateTimeRange(session.scheduled_at, session.duration_mins) }}</span>
+          <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
           <div v-if="session.agenda" class="small text-secondary">Agenda: {{ session.agenda }}</div>
         </div>
         <a class="btn btn-sm btn-soft-info" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join meet link</a>
@@ -47,6 +48,7 @@ const feedbackFor = ref(null)
           <strong>{{ session.topic }}</strong>
           <span class="dot-sep">{{ store.sessionMentor(session).full_name }}</span>
           <span class="dot-sep">{{ shortDate(session.scheduled_at) }}</span>
+          <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
           <span class="dot-sep">Completed</span>
           <div v-if="session.mentor_log"><strong>Mentor's Note:</strong> {{ session.mentor_log.notes }}</div>
           <div v-if="session.feedback" class="small text-secondary">You said: "{{ session.feedback.comment }}"</div>

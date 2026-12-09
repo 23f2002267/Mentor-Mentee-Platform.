@@ -3,6 +3,8 @@ import { computed, reactive, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import { usePlatformStore } from '@/stores/platform'
 
+const MAX_SESSION_MINUTES = 480 // 8 hours, the most the API accepts
+
 const props = defineProps({ mentorshipId: { type: String, default: '' } })
 const emit = defineEmits(['close'])
 const store = usePlatformStore()
@@ -13,6 +15,7 @@ const form = reactive({
   topic: '',
   date: '',
   time: '',
+  duration_mins: 60,
   meeting_link: '',
   agenda: '',
 })
@@ -24,6 +27,10 @@ const errors = computed(() => ({
   topic: form.topic.trim() ? '' : 'Add a topic.',
   date: form.date ? '' : 'Pick a date.',
   time: !form.time ? 'Pick a time.' : scheduledAt.value && scheduledAt.value <= new Date() ? 'Choose a time in the future.' : '',
+  duration_mins:
+    Number.isInteger(form.duration_mins) && form.duration_mins >= 1 && form.duration_mins <= MAX_SESSION_MINUTES
+      ? ''
+      : `Enter a length between 1 and ${MAX_SESSION_MINUTES} minutes.`,
   meeting_link: /^https?:\/\/\S+\.\S+/.test(form.meeting_link.trim()) ? '' : 'Enter a full link starting with https://',
 }))
 const show = (field) => attempted.value && errors.value[field]
@@ -37,6 +44,7 @@ async function submit() {
     mentorship_id: form.mentorship_id,
     topic: form.topic.trim(),
     scheduled_at: scheduledAt.value.toISOString(),
+    duration_mins: form.duration_mins,
     meeting_link: form.meeting_link.trim(),
     agenda: form.agenda.trim(),
   })
@@ -71,6 +79,14 @@ async function submit() {
           <label class="form-label" for="s-time">Time</label>
           <input id="s-time" v-model="form.time" type="time" class="form-control" :class="{ 'is-invalid': show('time') }" />
           <div class="invalid-feedback">{{ errors.time }}</div>
+        </div>
+        <div class="col-6">
+          <label class="form-label" for="s-duration">Duration</label>
+          <div class="input-group has-validation">
+            <input id="s-duration" v-model.number="form.duration_mins" type="number" min="1" :max="MAX_SESSION_MINUTES" step="15" class="form-control" :class="{ 'is-invalid': show('duration_mins') }" />
+            <span class="input-group-text bg-white">minutes</span>
+            <div class="invalid-feedback">{{ errors.duration_mins }}</div>
+          </div>
         </div>
       </div>
       <div class="mb-3">
