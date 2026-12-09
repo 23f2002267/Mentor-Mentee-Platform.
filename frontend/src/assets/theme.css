@@ -37,6 +37,16 @@
 }
 
 body { background: #fff; }
+
+/* Long names, topics, links and comments wrap inside their box instead of overflowing it. "anywhere" also lets
+   tables and flex rows shrink around a long unbroken word. Controls and short labels keep normal wrapping. */
+main, .modal, .widget-panel, .toast-host { overflow-wrap: anywhere; }
+.btn, .chip, .status-pill, .badge, th, .form-label, .nav-link, .app-sidebar, .tab-toggle { overflow-wrap: normal; }
+/* Each table column keeps room for a name, so one long cell can't squeeze its neighbours into breaking mid-word. */
+.data-table td { min-width: 7rem; }
+.data-table td.text-end { min-width: 0; }
+.data-table td:has(.avatar) { min-width: 11rem; }
+.header-user-name { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 h1, h2, h3, h4, h5 { font-weight: 700; }
 .page-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
 .section-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
@@ -353,7 +363,7 @@ button.chip:hover { border-color: var(--info-ink); }
 .fit-page > * { flex-shrink: 0; }
 .fit-page .page-title, .fit-page .tab-toggle { margin-bottom: 0; }
 .fit-page > .data-table-wrap { flex: 0 1 auto; min-height: 0; }
-.fit-page > .fit-fill { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.fit-page > .fit-fill { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; } /* rows' gutters would otherwise add an empty sideways scroll */
 .fit-page > .fit-fill.has-chat-button { padding-bottom: 4.5rem; }
 .fit-page.scroll-self { overflow-y: auto; }
 .app-main:has(> .fit-page) { padding-bottom: 1.25rem; }

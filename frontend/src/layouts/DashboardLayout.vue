@@ -82,7 +82,7 @@ async function logout() {
           class="d-flex align-items-center gap-2 text-reset text-decoration-none"
         >
           <UserAvatar :user="user" :size="30" />
-          <span class="d-none d-sm-inline">{{ user.full_name }}</span>
+          <span class="d-none d-sm-inline header-user-name" :title="user.full_name">{{ user.full_name }}</span>
         </RouterLink>
         <span v-else>Admin</span>
         <a href="#" class="link-primary" @click.prevent="logout">Logout</a>
