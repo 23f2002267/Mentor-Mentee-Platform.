@@ -7,7 +7,7 @@ import { MentorDomainGroups, SecondaryCategories } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
 
 const highlights = [
-  { icon: 'bi-person-check', text: 'Your alumni details are already filled in' },
+  { icon: 'bi-person-check', text: 'Sign up with your own alumni email' },
   { icon: 'bi-grid', text: 'Choose the domains you are happy to mentor in' },
   { icon: 'bi-sliders', text: 'Take on more mentees only if you opt in' },
 ]
@@ -23,10 +23,13 @@ const sending = ref(false)
 const submitting = ref(false)
 const formError = ref('')
 const emailError = ref('')
+const showPassword = ref(false)
 const form = reactive({
   email: '',
   full_name: '',
   graduation_year: '',
+  password: '',
+  confirm: '',
   current_role: '',
   profile_url: '',
   domains: [],
@@ -43,6 +46,8 @@ const errors = computed(() => ({
     /^\d{4}$/.test(String(form.graduation_year)) && form.graduation_year >= 1959 && form.graduation_year <= thisYear
       ? ''
       : `Enter a year between 1959 and ${thisYear}.`,
+  password: form.password.length >= 8 ? '' : 'Use at least 8 characters.',
+  confirm: form.confirm && form.confirm === form.password ? '' : 'Passwords do not match.',
   current_role: form.current_role.trim() ? '' : 'Enter your current role or programme.',
   profile_url: /^https?:\/\/\S+\.\S+/.test(form.profile_url.trim()) ? '' : 'Enter a full URL starting with https://',
   domains: form.domains.length ? '' : 'Select at least one domain.',
@@ -85,6 +90,7 @@ async function submit() {
       email: form.email.trim(),
       full_name: form.full_name.trim(),
       graduation_year: Number(form.graduation_year),
+      password: form.password,
       current_role: form.current_role.trim(),
       profile_url: form.profile_url.trim(),
       domains: form.domains,
@@ -109,7 +115,7 @@ async function submit() {
     <form novalidate @submit.prevent="submit">
         <div class="row g-3 mb-3">
           <div class="col-12">
-            <label class="form-label" for="alumni-email">Email</label>
+            <label class="form-label" for="alumni-email">Alumni email</label>
             <div class="input-group has-validation">
               <span class="input-group-text bg-white"><i class="bi bi-envelope" aria-hidden="true"></i></span>
               <input id="alumni-email" v-model="form.email" type="email" autocomplete="username" class="form-control" :class="{ 'is-invalid': show('email') }" placeholder="e.g. name@alumni.iitm.ac.in" :readonly="otpSent" />
@@ -125,6 +131,22 @@ async function submit() {
             <label class="form-label" for="grad-year">Graduation year</label>
             <input id="grad-year" v-model.number="form.graduation_year" type="number" min="1959" :max="thisYear" class="form-control" :class="{ 'is-invalid': show('graduation_year') }" placeholder="e.g. 2023" />
             <div class="invalid-feedback">{{ errors.graduation_year }}</div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="mentor-password">Password</label>
+            <div class="input-group has-validation">
+              <input id="mentor-password" v-model="form.password" :type="showPassword ? 'text' : 'password'" class="form-control" :class="{ 'is-invalid': show('password') }" autocomplete="new-password" aria-describedby="mentor-password-hint" />
+              <button type="button" class="btn btn-neutral" :aria-label="showPassword ? 'Hide passwords' : 'Show passwords'" @click="showPassword = !showPassword">
+                <i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+              </button>
+              <div class="invalid-feedback">{{ errors.password }}</div>
+            </div>
+            <div v-if="!show('password')" id="mentor-password-hint" class="field-hint">At least 8 characters.</div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="mentor-confirm">Confirm password</label>
+            <input id="mentor-confirm" v-model="form.confirm" :type="showPassword ? 'text' : 'password'" class="form-control" :class="{ 'is-invalid': show('confirm') }" autocomplete="new-password" />
+            <div class="invalid-feedback">{{ errors.confirm }}</div>
           </div>
           <div class="col-12">
             <label class="form-label" for="role">Current company / Higher studies role</label>
@@ -186,7 +208,6 @@ async function submit() {
         <button type="submit" class="btn btn-primary btn-lg w-100" :disabled="submitting">
           {{ submitting ? 'Submitting...' : 'Verify and activate profile' }}
         </button>
-        <p class="small text-secondary mt-2 mb-0">We'll email you a temporary password. You can change it after you log in.</p>
     </form>
 
     <p class="text-center mt-4 mb-0">
