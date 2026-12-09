@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import AcademicLevel, PrimaryCategory
 from app.schemas.common import HttpUrl, Name, trimmed
@@ -15,7 +15,10 @@ class NeedIn(BaseModel):
 
 
 class MenteeProfileChanges(BaseModel):
-    """Every field is optional. Only the fields sent are changed."""
+    """Every field is optional. Only the fields sent are changed. Unknown fields are refused."""
+
+    # A mentor's fields sent for a mentee (or the other way round) means the page is for another account.
+    model_config = ConfigDict(extra="forbid")
 
     academic_level: AcademicLevel | None = None
     needs: list[NeedIn] | None = Field(default=None, min_length=1, max_length=5)
@@ -25,7 +28,9 @@ class MenteeProfileChanges(BaseModel):
 
 
 class MentorProfileChanges(BaseModel):
-    """Every field is optional. Only the fields sent are changed."""
+    """Every field is optional. Only the fields sent are changed. Unknown fields are refused."""
+
+    model_config = ConfigDict(extra="forbid")
 
     current_role: trimmed(150) | None = None
     industry: str | None = Field(default=None, description='An industry label, such as "Data Science"')
@@ -47,6 +52,7 @@ class ProfileUpdateIn(BaseModel):
     )
     profile: dict[str, Any] | None = Field(
         default=None,
-        description="For a mentee, the fields of MenteeProfileChanges. For a mentor, the fields of MentorProfileChanges.",
+        description="For a mentee, the fields of MenteeProfileChanges. For a mentor, the fields of MentorProfileChanges. "
+        "Any other field is refused with 422, so nothing is saved.",
     )
 

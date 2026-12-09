@@ -1,7 +1,7 @@
 """Serving uploaded files (S1-4).
 
 Photos are public by their random link, because <img> tags can't send a login token. Verification
-documents are admin-only: an admin asks for a short-lived signed link, which then opens in a new tab.
+documents open through a short-lived signed link, which admins and the document's owner can ask for.
 """
 
 import re
@@ -13,12 +13,13 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app.api.deps import AdminUser, Db, Storage
+from app.api.deps import CurrentUser, Db, Storage
 from app.api.openapi import errors
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.tokens import check_document_link, sign_document_link
 from app.models import VerificationDocument
+from app.models.enums import AccountStatus, UserRole
 from app.services.storage import PHOTO_TYPES
 
 router = APIRouter(prefix="/files", tags=["Files"])
@@ -45,11 +46,18 @@ def get_photo(filename: str, storage: Storage) -> FileResponse:
     )
 
 
-@router.get("/documents/{document_id}/link", response_model=DocumentLinkOut, summary="A link to view a document (admins)", openapi_extra=errors(NOT_FOUND=404))
-def document_link(document_id: uuid.UUID, admin: AdminUser, db: Db, request: Request) -> DocumentLinkOut:
-    """Returns a link that works for a few minutes, so the document can open in a new browser tab."""
-    if db.get(VerificationDocument, document_id) is None:
+@router.get("/documents/{document_id}/link", response_model=DocumentLinkOut, summary="A link to view a document", openapi_extra=errors(NOT_FOUND=404, ACCOUNT_NOT_VERIFIED=403))
+def document_link(document_id: uuid.UUID, user: CurrentUser, db: Db, request: Request) -> DocumentLinkOut:
+    """Returns a link that works for a few minutes, so the document can open in a new browser tab.
+
+    Admins can open any document. Mentors and mentees can open only their own, once their account is verified,
+    or while it is rejected so they can see what to replace (issue #11). Anyone else's looks missing (404).
+    """
+    document = db.get(VerificationDocument, document_id)
+    if document is None or (user.role != UserRole.ADMIN and document.user_id != user.id):
         raise AppError(404, "NOT_FOUND", "Document not found.")
+    if user.role != UserRole.ADMIN and user.status not in (AccountStatus.VERIFIED, AccountStatus.REJECTED):
+        raise AppError(403, "ACCOUNT_NOT_VERIFIED", "You can open your documents once an admin has reviewed your account.")
     expires = int(time.time()) + get_settings().document_link_minutes * 60
     url = request.url_for("download_document", document_id=str(document_id)).include_query_params(
         expires=expires, signature=sign_document_link(document_id, expires)

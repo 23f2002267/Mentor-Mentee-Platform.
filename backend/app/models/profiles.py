@@ -14,7 +14,7 @@ from app.models.enums import AcademicLevel, Industry, PrimaryCategory, TagGroup
 
 if TYPE_CHECKING:
     from app.models.accounts import User
-    from app.models.matching import CapacityRequest
+    from app.models.matching import CapacityRequest, Escalation
 
 
 class GuidanceCategory(Base):
@@ -107,6 +107,9 @@ class MenteeProfile(Base):
     user: Mapped[User] = relationship(back_populates="mentee_profile")
     needs: Mapped[list[MenteeGuidanceNeed]] = relationship(back_populates="mentee", cascade="all, delete-orphan")
     interests: Mapped[list[Tag]] = relationship(secondary=mentee_interests)
+    # Loaded with the profile, so lists of mentees cost one extra query. Kept in step with Escalation.mentee in
+    # memory, so a request that opens or closes one sees the change without reloading.
+    escalations: Mapped[list[Escalation]] = relationship(back_populates="mentee", lazy="selectin")
 
 
 class MenteeGuidanceNeed(Base):

@@ -20,7 +20,7 @@ from app.models import (
     User,
     VerificationDocument,
 )
-from app.models.enums import AcademicLevel, Industry, UserRole
+from app.models.enums import AcademicLevel, AccountStatus, Industry, UserRole
 from app.schemas.matching import MenteeCardProfile
 from app.services import accounts
 from app.services import email as email_service
@@ -113,7 +113,7 @@ def test_v10_user_emails_are_stored_lowercase():
 
 
 def test_v15_an_account_holds_at_most_ten_documents(tmp_path):
-    user = User(id=uuid.uuid4(), role=UserRole.MENTEE)
+    user = User(id=uuid.uuid4(), role=UserRole.MENTEE, status=AccountStatus.REJECTED)  # the only status that uploads
     user.documents = [VerificationDocument() for _ in range(MAX_DOCUMENTS_PER_ACCOUNT)]
 
     with pytest.raises(AppError) as error:

@@ -287,6 +287,52 @@ def test_rejected_mentee_can_resubmit(api, db_session, emails):
     assert api.post("/api/me/resubmit", headers=auth(token)).status_code == 409
 
 
+def test_documents_change_only_while_rejected(api, db_session, emails, tmp_path):
+    """Issue #11: replace a document after a rejection; nothing changes before or after review."""
+    token = make_verified_mentee(api, db_session, emails)
+    mentee = db_session.scalar(select(User).where(User.email == MENTEE_EMAIL))
+    [old] = api.get("/api/me/documents", headers=auth(token)).json()
+    png = {"file": ("clear id.png", PNG, "image/png")}
+
+    assert api.post("/api/me/documents", headers=auth(token), files=png).json()["error"]["code"] == "NOT_REJECTED"
+    assert api.delete(f"/api/me/documents/{old['id']}", headers=auth(token)).json()["error"]["code"] == "NOT_REJECTED"
+
+    mentee.status = AccountStatus.REJECTED
+    db_session.flush()
+    last = api.delete(f"/api/me/documents/{old['id']}", headers=auth(token))
+    assert last.json()["error"]["code"] == "LAST_DOCUMENT"  # an admin needs something to review
+    new = api.post("/api/me/documents", headers=auth(token), files=png).json()
+    old_file = tmp_path / next(d.file_url for d in mentee.documents if str(d.id) == old["id"])
+    assert old_file.exists()
+    assert api.delete(f"/api/me/documents/{old['id']}", headers=auth(token)).status_code == 204
+    assert [d["id"] for d in api.get("/api/me/documents", headers=auth(token)).json()] == [new["id"]]
+    assert not old_file.exists()
+    assert api.post("/api/me/resubmit", headers=auth(token)).json()["status"] == "UNDER_REVIEW"
+    assert api.post("/api/me/documents", headers=auth(token), files=png).json()["error"]["code"] == "NOT_REJECTED"
+
+
+def test_owners_open_their_own_documents_only_when_reviewed(api, db_session, emails):
+    """Issue #11: a verified (or rejected) owner can open their document; nobody else but an admin can."""
+    assert register_mentee(api).status_code == 201
+    token = api.post("/api/auth/register/mentee/verify", json={"email": MENTEE_EMAIL, "code": last_code(emails)}).json()["access_token"]
+    mentee = db_session.scalar(select(User).where(User.email == MENTEE_EMAIL))
+    document_id = mentee.documents[0].id
+    link = f"/api/files/documents/{document_id}/link"
+
+    assert api.get(link, headers=auth(token)).json()["error"]["code"] == "ACCOUNT_NOT_VERIFIED"  # under review
+    mentee.status = AccountStatus.VERIFIED
+    db_session.flush()
+    url = api.get(link, headers=auth(token)).json()["url"]
+    assert api.get(url.split("testserver")[1]).content == PDF
+
+    register_mentee(api, email="23f1000998@ds.study.iitm.ac.in", roll_number="23f1000998")
+    other = api.post("/api/auth/register/mentee/verify", json={"email": "23f1000998@ds.study.iitm.ac.in", "code": last_code(emails)}).json()["access_token"]
+    db_session.scalar(select(User).where(User.email == "23f1000998@ds.study.iitm.ac.in")).status = AccountStatus.VERIFIED
+    db_session.flush()
+    assert api.get(link, headers=auth(other)).json()["error"]["code"] == "NOT_FOUND"
+    assert api.delete(f"/api/me/documents/{document_id}", headers=auth(other)).json()["error"]["code"] == "NOT_FOUND"
+
+
 def test_admin_opens_a_document_through_a_signed_link(api, db_session, emails):
     register_mentee(api)
     admin_token = api.post("/api/auth/login", json={"email": "admin.test@study.iitm.ac.in", "password": "admin-password"}).json()["access_token"]
