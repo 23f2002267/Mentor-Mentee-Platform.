@@ -32,8 +32,6 @@ This writes static files to `dist/`. The app calls the API at `/api` on the same
 
 The backend starts with one admin from its `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`). Everyone else signs up through the app; in development, verification codes and temporary passwords are saved in `backend/outbox/` instead of being emailed.
 
-The login page shows a "Try a demo account" panel in development builds only. It fills in an email from the backend's test data (`backend/tests/demo_data.py`), which works only if that data was loaded into your local database.
-
 ## Project layout
 
 ```

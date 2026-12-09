@@ -35,7 +35,7 @@ const profileLink = computed(() => `/${user.value.role.toLowerCase()}/profile`)
     <div class="row g-3">
       <div class="col-md-6">
         <div class="panel h-100">
-          <div class="panel-title">Your submission (read-only)</div>
+          <div class="panel-title">Your submission</div>
           <div>Name: {{ user.full_name }}</div>
           <template v-if="isMentor">
             <div>Alumni email: {{ user.email }}</div>

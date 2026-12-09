@@ -98,7 +98,6 @@ async function onReject(payload) {
     </template>
 
     <template #footer>
-      <span class="small text-secondary me-auto">Reject asks for feedback</span>
       <button type="button" class="btn btn-soft-danger px-4" :disabled="busy" @click="rejecting = true">Reject</button>
       <button type="button" class="btn btn-soft-success px-4" :disabled="busy" @click="resolve">Resolve</button>
     </template>

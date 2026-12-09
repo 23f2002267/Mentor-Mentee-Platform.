@@ -108,7 +108,7 @@ const schedulingFor = ref(null)
     <!-- Things that need a response -->
     <div v-if="showCapacityBanner || endRequests.length" class="d-grid gap-2">
       <div v-if="showCapacityBanner" class="notice notice-warning py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <strong>Can you take another mentee? (Admin)</strong>
+        <strong>The admin team asks: can you take another mentee?</strong>
         <div class="d-flex gap-2">
           <button type="button" class="btn btn-primary btn-sm px-3" @click="store.optInForCapacity(me.id)">Opt-in</button>
           <button type="button" class="btn btn-neutral btn-sm px-3" @click="store.dismissCapacityPrompt(me.id)">Dismiss</button>

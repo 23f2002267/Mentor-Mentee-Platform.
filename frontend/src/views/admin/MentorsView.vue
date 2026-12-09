@@ -130,7 +130,7 @@ const activeCount = (mentor) => mentor.active_mentees ?? 0
         </table>
       </div>
       <p v-if="!store.pendingMentors.length" class="panel text-secondary mb-0">All caught up. No applications are waiting.</p>
-      <p v-else class="small text-secondary mb-0">Click a row to open the application, then accept or reject it. Reject opens the feedback modal.</p>
+      <p v-else class="small text-secondary mb-0">Click a row to open the application, then accept or reject it.</p>
     </template>
 
     <AdminUserModal v-if="detailsFor" :user-id="detailsFor" @close="detailsFor = null" />

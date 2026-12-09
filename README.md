@@ -119,7 +119,7 @@ Pages read and change data only through [`frontend/src/stores/platform.js`](fron
 
 ## Open questions
 
-These still need confirming with programme stakeholders. "Current UI" describes the demo, not a final decision.
+These still need confirming with programme stakeholders. "Current UI" describes how the app works today, not a final decision.
 
 | Question | Current UI |
 | --- | --- |

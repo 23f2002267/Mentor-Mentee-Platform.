@@ -282,7 +282,6 @@ async function submitEnd({ reason, feedback }) {
         <div class="table-card-head">
           <h2 class="section-title">
             Recommended for you ({{ recommendations.length }})
-            <span class="fw-normal small text-secondary d-block d-sm-inline">Shows all the available mentors</span>
           </h2>
           <RouterLink to="/mentee/mentor" class="small text-nowrap">View all</RouterLink>
         </div>
@@ -327,7 +326,7 @@ async function submitEnd({ reason, feedback }) {
             Ask Admin for Mentor
           </button>
           <div v-if="stalled" class="small text-secondary mt-2">Your request is with the admin team.</div>
-          <div v-else class="small fst-italic text-secondary mt-2"><strong>Note:</strong> Only when active request is 0.</div>
+          <div v-else-if="openRequests.length" class="small text-secondary mt-2">Available once you have no open mentor requests.</div>
         </section>
 
         <section v-if="awaitingFeedback.length" class="table-card side-fill">

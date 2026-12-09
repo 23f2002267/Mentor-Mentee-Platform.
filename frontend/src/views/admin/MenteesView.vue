@@ -130,7 +130,7 @@ const sessionCount = (mentee) => mentee.completed_sessions ?? 0
         </table>
       </div>
       <p v-if="!store.pendingMentees.length" class="panel text-secondary mb-0">All caught up. No registrations are waiting.</p>
-      <p v-else class="small text-secondary mb-0">Click a row for full registration details. Reject opens the feedback modal.</p>
+      <p v-else class="small text-secondary mb-0">Click a row for full registration details.</p>
     </template>
 
     <AdminUserModal v-if="detailsFor" :user-id="detailsFor" @close="detailsFor = null" />
