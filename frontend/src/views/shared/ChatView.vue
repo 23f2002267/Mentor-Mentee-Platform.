@@ -22,10 +22,11 @@ const otherPerson = (conversation) => store.chatPartner(conversation, me.value.i
 const other = computed(() => (selected.value ? otherPerson(selected.value) : null))
 const otherDetail = computed(() => {
   if (!other.value) return ''
-  return other.value.role === 'MENTOR' ? `Your mentor · ${other.value.profile.current_role}` : `Your mentee · ${levelLabel(other.value)}`
+  if (other.value.role === 'MENTOR') return other.value.profile?.current_role ? `Your mentor · ${other.value.profile.current_role}` : 'Your mentor'
+  return other.value.profile?.academic_level ? `Your mentee · ${levelLabel(other.value)}` : 'Your mentee'
 })
 const isActive = computed(() => selected.value?.status === 'ACTIVE')
-const lastMessage = (conversation) => store.messagesFor(conversation.id).at(-1)
+const lastMessage = (conversation) => store.lastMessage(conversation.id)
 
 function openConversation(conversation) {
   router.replace({ query: { with: conversation.id } })

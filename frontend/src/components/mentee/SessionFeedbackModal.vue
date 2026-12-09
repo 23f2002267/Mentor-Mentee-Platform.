@@ -14,11 +14,14 @@ const comment = ref('')
 const attempted = ref(false)
 const selectedClass = { POSITIVE: 'btn-soft-success', NEUTRAL: 'btn-soft-warning', NEGATIVE: 'btn-soft-danger' }
 
-function submit() {
+const busy = ref(false)
+async function submit() {
   attempted.value = true
-  if (!sentiment.value || !comment.value.trim()) return
-  store.submitSessionFeedback(props.session.id, sentiment.value, comment.value.trim())
-  emit('close')
+  if (!sentiment.value || !comment.value.trim() || busy.value) return
+  busy.value = true
+  const saved = await store.submitSessionFeedback(props.session.id, sentiment.value, comment.value.trim())
+  busy.value = false
+  if (saved) emit('close')
 }
 </script>
 

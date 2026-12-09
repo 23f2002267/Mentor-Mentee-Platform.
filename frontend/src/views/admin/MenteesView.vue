@@ -25,11 +25,9 @@ const filtered = computed(() => {
     .filter((m) => !term || [m.full_name, m.email, levelLabel(m)].join(' ').toLowerCase().includes(term))
 })
 
-const mentorName = (mentee) => {
-  const mentorship = store.activeMentorshipForMentee(mentee.id)
-  return mentorship ? store.userById(mentorship.mentor_id).full_name : 'No mentor yet'
-}
-const sessionCount = (mentee) => store.sessionsForMentee(mentee.id).filter((s) => s.status === 'COMPLETED').length
+// The backend adds each mentee's active mentor and completed sessions to their row.
+const mentorName = (mentee) => mentee.mentor_name ?? 'No mentor yet'
+const sessionCount = (mentee) => mentee.completed_sessions ?? 0
 </script>
 
 <template>
@@ -132,7 +130,7 @@ const sessionCount = (mentee) => store.sessionsForMentee(mentee.id).filter((s) =
         </table>
       </div>
       <p v-if="!store.pendingMentees.length" class="panel text-secondary mb-0">All caught up. No registrations are waiting.</p>
-      <p v-else class="small text-secondary mb-0">Click a row for full registration details. Reject opens the feedback modal.</p>
+      <p v-else class="small text-secondary mb-0">Click a row for full registration details.</p>
     </template>
 
     <AdminUserModal v-if="detailsFor" :user-id="detailsFor" @close="detailsFor = null" />

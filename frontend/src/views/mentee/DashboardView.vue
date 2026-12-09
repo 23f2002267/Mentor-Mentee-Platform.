@@ -25,7 +25,8 @@ const endRequest = computed(() => (mentorship.value ? store.pendingEndRequest(me
 const sessions = computed(() => store.sessionsForMentee(me.value.id))
 const upcoming = computed(() => store.upcomingOf(sessions.value))
 const history = computed(() => store.historyOf(sessions.value))
-const awaitingFeedback = computed(() => history.value.filter((s) => !s.feedback))
+// The backend accepts feedback once the session's time has passed.
+const awaitingFeedback = computed(() => history.value.filter((s) => !s.feedback && new Date(s.scheduled_at) <= new Date()))
 const mentorNotes = computed(() => history.value.filter((s) => s.mentor_log))
 const sessionCount = computed(() => {
   if (!mentorship.value) return 0
@@ -78,8 +79,9 @@ const feedbackFor = ref(null)
 const showAskAdmin = ref(false)
 const showEnd = ref(false)
 
-function submitEnd({ reason, feedback }) {
-  const request = store.requestEnd(mentorship.value.id, me.value.id, reason, feedback)
+async function submitEnd({ reason, feedback }) {
+  const request = await store.requestEnd(mentorship.value.id, me.value.id, reason, feedback)
+  if (!request) return
   showEnd.value = false
   router.push(`/mentee/end-mentorship/${request.id}`)
 }
@@ -280,7 +282,6 @@ function submitEnd({ reason, feedback }) {
         <div class="table-card-head">
           <h2 class="section-title">
             Recommended for you ({{ recommendations.length }})
-            <span class="fw-normal small text-secondary d-block d-sm-inline">Shows all the available mentors</span>
           </h2>
           <RouterLink to="/mentee/mentor" class="small text-nowrap">View all</RouterLink>
         </div>
@@ -325,7 +326,7 @@ function submitEnd({ reason, feedback }) {
             Ask Admin for Mentor
           </button>
           <div v-if="stalled" class="small text-secondary mt-2">Your request is with the admin team.</div>
-          <div v-else class="small fst-italic text-secondary mt-2"><strong>Note:</strong> Only when active request is 0.</div>
+          <div v-else-if="openRequests.length" class="small text-secondary mt-2">Available once you have no open mentor requests.</div>
         </section>
 
         <section v-if="awaitingFeedback.length" class="table-card side-fill">

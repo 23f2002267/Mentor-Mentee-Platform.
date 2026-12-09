@@ -25,7 +25,8 @@ const filtered = computed(() => {
 })
 
 const proofSummary = (mentor) => mentor.profile.proofs.find((p) => /\.(pdf|jpe?g|png)$/i.test(p)) ?? 'LinkedIn'
-const activeCount = (mentor) => store.activeMentorshipsForMentor(mentor.id).length
+// The backend adds each mentor's active mentee count to their row.
+const activeCount = (mentor) => mentor.active_mentees ?? 0
 </script>
 
 <template>
@@ -129,7 +130,7 @@ const activeCount = (mentor) => store.activeMentorshipsForMentor(mentor.id).leng
         </table>
       </div>
       <p v-if="!store.pendingMentors.length" class="panel text-secondary mb-0">All caught up. No applications are waiting.</p>
-      <p v-else class="small text-secondary mb-0">Click a row to open the application, then accept or reject it. Reject opens the feedback modal.</p>
+      <p v-else class="small text-secondary mb-0">Click a row to open the application, then accept or reject it.</p>
     </template>
 
     <AdminUserModal v-if="detailsFor" :user-id="detailsFor" @close="detailsFor = null" />

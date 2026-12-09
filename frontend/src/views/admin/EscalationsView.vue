@@ -16,9 +16,10 @@ const stalled = computed(() => store.openEscalations('STALLED'))
 const conflicts = computed(() => store.openEscalations('CONFLICT'))
 const selected = ref(null)
 
-const mentee = (item) => store.userById(item.mentee_id)
-const mentor = (item) => store.userById(store.mentorshipById(item.mentorship_id)?.mentor_id)
-const author = (item) => store.userById(item.author_id)
+// Each escalation carries its mentee, and for a conflict the mentor's name and who raised it.
+const mentee = (item) => item.mentee
+const mentor = (item) => (item.mentor_name ? { full_name: item.mentor_name } : null)
+const author = (item) => ({ full_name: item.author_name })
 const reasonText = (item) => EndReason[item.reason] ?? item.reason
 const pairName = (item) => `${mentee(item).full_name} / ${mentor(item)?.full_name}`
 </script>

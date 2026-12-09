@@ -11,29 +11,35 @@ import { levelLabel } from '@/utils/profile'
 
 const store = usePlatformStore()
 
-const nonAdmins = computed(() => [...store.mentors, ...store.mentees])
-const pendingCount = computed(() => store.pendingMentors.length + store.pendingMentees.length)
+// Counts and charts come from the backend's /admin/overview and /admin/analytics.
+const overview = computed(() => store.db.overview ?? {})
+const analytics = computed(() => store.db.analytics)
+const pendingCount = computed(() => overview.value.under_review ?? 0)
 const stalled = computed(() => store.openEscalations('STALLED'))
 const conflicts = computed(() => store.openEscalations('CONFLICT'))
 
-const activeMentorships = computed(() => store.db.mentorships.filter((m) => m.status === 'ACTIVE').length)
-const menteesWithoutMentor = computed(
-  () => store.mentees.filter((m) => m.status === 'VERIFIED' && !store.activeMentorshipForMentee(m.id)).length,
-)
+const activeMentorships = computed(() => overview.value.active_mentorships ?? 0)
+const menteesWithoutMentor = computed(() => overview.value.mentees_without_mentor ?? 0)
 
-const stats = computed(() => [
-  { label: 'Total mentors', value: store.mentors.length, icon: 'bi-person-badge', to: '/admin/mentors' },
-  { label: 'Total mentees', value: store.mentees.length, icon: 'bi-mortarboard', to: '/admin/mentees' },
-  { label: 'Verified users', value: nonAdmins.value.filter((u) => u.status === 'VERIFIED').length, icon: 'bi-patch-check', to: '/admin/mentees' },
-  { label: 'Unverified users', value: pendingCount.value, icon: 'bi-hourglass-split', to: '/admin/mentees?tab=new', alert: pendingCount.value > 0 },
-  { label: 'Escalations', value: stalled.value.length + conflicts.value.length, icon: 'bi-exclamation-triangle', to: '/admin/escalations', alert: stalled.value.length + conflicts.value.length > 0 },
-])
+const stats = computed(() => {
+  const open = (overview.value.open_stalled ?? 0) + (overview.value.open_conflicts ?? 0)
+  return [
+    { label: 'Total mentors', value: overview.value.mentors ?? 0, icon: 'bi-person-badge', to: '/admin/mentors' },
+    { label: 'Total mentees', value: overview.value.mentees ?? 0, icon: 'bi-mortarboard', to: '/admin/mentees' },
+    { label: 'Verified users', value: overview.value.verified_users ?? 0, icon: 'bi-patch-check', to: '/admin/mentees' },
+    { label: 'Unverified users', value: pendingCount.value, icon: 'bi-hourglass-split', to: '/admin/mentees?tab=new', alert: pendingCount.value > 0 },
+    { label: 'Escalations', value: open, icon: 'bi-exclamation-triangle', to: '/admin/escalations', alert: open > 0 },
+  ]
+})
 
-const signups = computed(() => store.weeklyCounts(nonAdmins.value.map((u) => u.created_at)))
-const sessions = computed(() => store.weeklyCounts(store.db.sessions.map((s) => s.scheduled_at)))
+const weekLabel = (day) => new Date(`${day}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+const signups = computed(() => ({
+  labels: (analytics.value?.week_starts ?? []).map(weekLabel),
+  counts: analytics.value?.signups ?? [],
+}))
 const series = computed(() => [
-  { name: 'Signups', color: '#A31D33', values: signups.value.counts },
-  { name: 'Sessions', color: '#2F6DB5', values: sessions.value.counts },
+  { name: 'Signups', color: '#A31D33', values: analytics.value?.signups ?? [] },
+  { name: 'Sessions', color: '#2F6DB5', values: analytics.value?.sessions ?? [] },
 ])
 
 // Longest wait first, so the oldest problems are handled first.
@@ -41,20 +47,19 @@ const escalations = computed(() =>
   [...stalled.value, ...conflicts.value].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)),
 )
 const escalationTitle = (item) => {
-  const mentee = store.userById(item.mentee_id).full_name
+  const mentee = item.mentee.full_name
   if (item.type === 'STALLED') return mentee
-  return `${mentee} / ${store.userById(store.mentorshipById(item.mentorship_id)?.mentor_id)?.full_name}`
+  return `${mentee} / ${item.mentor_name}`
 }
 const escalationDetail = (item) => (item.type === 'STALLED' ? `Wants: ${item.requested_topic}` : `Wants: ${item.wants}`)
 
 const menteeSlices = computed(() => {
-  const verified = store.mentees.filter((m) => m.status === 'VERIFIED')
-  const matched = verified.filter((m) => store.activeMentorshipForMentee(m.id)).length
+  const counts = analytics.value?.mentee_status ?? {}
   return [
-    { label: 'Matched', value: matched, color: '#A31D33' },
-    { label: 'Looking for a mentor', value: verified.length - matched, color: '#2F6DB5' },
-    { label: 'Under review', value: store.pendingMentees.length, color: '#D08700' },
-    { label: 'Rejected or restricted', value: store.mentees.filter((m) => ['REJECTED', 'RESTRICTED'].includes(m.status)).length, color: '#16A37C' },
+    { label: 'Matched', value: counts.matched ?? 0, color: '#A31D33' },
+    { label: 'Looking for a mentor', value: counts.looking_for_mentor ?? 0, color: '#2F6DB5' },
+    { label: 'Under review', value: counts.under_review ?? 0, color: '#D08700' },
+    { label: 'Rejected or restricted', value: counts.rejected_or_restricted ?? 0, color: '#16A37C' },
   ]
 })
 

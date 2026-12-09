@@ -10,18 +10,19 @@ const route = useRoute()
 
 const feedback = ref('')
 const attempted = ref(false)
+const busy = ref(false)
 
 const user = computed(() => store.currentUser)
 const request = computed(() => store.endRequestById(route.params.id))
 const mentorship = computed(() => (request.value ? store.mentorshipById(request.value.mentorship_id) : null))
-const isParticipant = computed(
-  () => mentorship.value && [mentorship.value.mentee_id, mentorship.value.mentor_id].includes(user.value.id),
-)
+// The backend only lists end requests on the user's own mentorships.
+const isParticipant = computed(() => Boolean(request.value))
 const mentee = computed(() => store.userById(mentorship.value?.mentee_id))
 const mentor = computed(() => store.userById(mentorship.value?.mentor_id))
 const isInitiator = computed(() => request.value?.initiated_by === user.value.id)
 const initiator = computed(() => store.userById(request.value?.initiated_by))
-const otherPerson = computed(() => (user.value.id === mentor.value?.id ? mentee.value : mentor.value))
+const unknown = { full_name: 'the other person' }
+const otherPerson = computed(() => (user.value.role === 'MENTOR' ? mentee.value : mentor.value) ?? unknown)
 const reasonLabel = computed(() => EndReason[request.value?.reason])
 const typeLabel = computed(() => (request.value?.reason === 'GOALS_COMPLETED' ? 'Complete' : 'Abort'))
 const home = computed(() => store.homeRoute())
@@ -37,8 +38,12 @@ function respond(action) {
   attempted.value = true
   const text = feedback.value.trim()
   if (!text) return
-  if (action === 'confirm') store.confirmEnd(request.value.id, user.value.id, text)
-  else store.disputeEnd(request.value.id, user.value.id, text)
+  if (busy.value) return
+  busy.value = true
+  const done = action === 'confirm'
+    ? store.confirmEnd(request.value.id, user.value.id, text)
+    : store.disputeEnd(request.value.id, user.value.id, text)
+  done.finally(() => (busy.value = false))
 }
 </script>
 
@@ -57,7 +62,7 @@ function respond(action) {
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <div class="fw-bold">Mentorship with {{ otherPerson.full_name }}</div>
           <span class="status-pill pill-warning">
-            {{ user.id === mentor.id ? 'Pending Mentee Verification' : 'Pending Mentor Confirmation' }}
+            {{ user.role === 'MENTOR' ? 'Pending Mentee Verification' : 'Pending Mentor Confirmation' }}
           </span>
         </div>
         <p>
@@ -70,10 +75,10 @@ function respond(action) {
     </template>
 
     <!-- Mentee has to respond to their mentor's request -->
-    <template v-else-if="user.id === mentee.id">
+    <template v-else-if="user.role === 'MENTEE'">
       <h1 class="page-title">Confirmation needed</h1>
       <div class="panel panel-brand p-4">
-        <div class="fw-bold mb-2">{{ mentor.full_name }} wants to end your mentorship</div>
+        <div class="fw-bold mb-2">{{ otherPerson.full_name }} wants to end your mentorship</div>
         <p class="mb-3">
           Type: {{ typeLabel }} <span class="dot-sep">Reason: {{ reasonLabel }}</span><br />
           Mentor's note: "{{ request.exit_feedback }}"
@@ -82,18 +87,18 @@ function respond(action) {
         <textarea id="exit-feedback" v-model="feedback" rows="2" class="form-control" :class="{ 'is-invalid': attempted && !feedback.trim() }"></textarea>
         <div class="invalid-feedback">Share your feedback before you respond.</div>
         <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
-          <button type="button" class="btn btn-outline-primary" @click="respond('dispute')">Dispute</button>
-          <button type="button" class="btn btn-primary" @click="respond('confirm')">Confirm and end</button>
+          <button type="button" class="btn btn-outline-primary" :disabled="busy" @click="respond('dispute')">Dispute</button>
+          <button type="button" class="btn btn-primary" :disabled="busy" @click="respond('confirm')">Confirm and end</button>
         </div>
       </div>
     </template>
 
     <!-- Mentor has to respond within the window -->
     <template v-else>
-      <h1 class="page-title">{{ mentee.full_name }} requested to end</h1>
+      <h1 class="page-title">{{ otherPerson.full_name }} requested to end</h1>
       <div class="notice notice-warning mb-3">
         <strong>{{ '5-Day Verification Window' }}</strong>
-        <span class="dot-sep">{{ timeRemaining(request.confirm_deadline) }} to confirm {{ mentee.full_name }}'s request</span>
+        <span class="dot-sep">{{ timeRemaining(request.confirm_deadline) }} to confirm {{ otherPerson.full_name }}'s request</span>
       </div>
       <div class="panel mb-3">
         <div class="panel-title">Request details</div>
@@ -110,8 +115,8 @@ function respond(action) {
       <textarea id="exit-feedback" v-model="feedback" rows="2" class="form-control" :class="{ 'is-invalid': attempted && !feedback.trim() }"></textarea>
       <div class="invalid-feedback">Share your feedback before you respond.</div>
       <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
-        <button type="button" class="btn btn-outline-primary" @click="respond('dispute')">Dispute</button>
-        <button type="button" class="btn btn-primary" @click="respond('confirm')">Confirm and end</button>
+        <button type="button" class="btn btn-outline-primary" :disabled="busy" @click="respond('dispute')">Dispute</button>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="respond('confirm')">Confirm and end</button>
       </div>
     </template>
   </div>

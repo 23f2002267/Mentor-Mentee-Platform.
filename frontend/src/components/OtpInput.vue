@@ -11,13 +11,14 @@ function setDigits(digits, focusIndex) {
   boxes.value[Math.min(focusIndex, 5)]?.focus()
 }
 
+// Each box keeps its own position (a space while empty), so clearing one box doesn't shift the others.
 function onInput(index, event) {
-  const typed = event.target.value.replace(/\D/g, '')
-  const digits = model.value.split('')
-  digits[index] = typed.slice(-1)
-  event.target.value = typed.slice(-1)
-  model.value = digits.join('')
-  if (typed) boxes.value[Math.min(model.value.length, 5)]?.focus()
+  const typed = event.target.value.replace(/\D/g, '').slice(-1)
+  const digits = model.value.padEnd(6, ' ').slice(0, 6).split('')
+  digits[index] = typed || ' '
+  event.target.value = typed
+  model.value = digits.join('').trimEnd()
+  if (typed) boxes.value[Math.min(index + 1, 5)]?.focus()
 }
 
 function onKeydown(index, event) {
@@ -47,9 +48,10 @@ function onPaste(event) {
       autocomplete="one-time-code"
       maxlength="1"
       :aria-label="`Digit ${i}`"
-      :value="model[i - 1] ?? ''"
+      :value="model[i - 1]?.trim() ?? ''"
       @input="onInput(i - 1, $event)"
       @keydown="onKeydown(i - 1, $event)"
+      @focus="$event.target.select()"
       @paste="onPaste"
     />
   </div>

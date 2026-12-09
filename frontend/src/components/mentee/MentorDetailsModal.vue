@@ -27,11 +27,14 @@ const blockedReason = computed(() => {
 
 const tagsIn = (group) => props.mentor.profile.tags.filter((t) => MentorTags[group].includes(t)).join(', ') || 'none'
 
-function submit() {
+const busy = ref(false)
+async function submit() {
   attempted.value = true
-  if (blockedReason.value || !message.value.trim()) return
-  store.requestMentor(me.value.id, props.mentor.id, message.value.trim())
-  emit('close')
+  if (blockedReason.value || !message.value.trim() || busy.value) return
+  busy.value = true
+  const sent = await store.requestMentor(me.value.id, props.mentor.id, message.value.trim())
+  busy.value = false
+  if (sent) emit('close')
 }
 </script>
 

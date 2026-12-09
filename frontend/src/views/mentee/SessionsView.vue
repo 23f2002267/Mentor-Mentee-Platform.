@@ -52,7 +52,8 @@ const feedbackFor = ref(null)
           <div v-if="session.feedback" class="small text-secondary">You said: "{{ session.feedback.comment }}"</div>
         </div>
         <StatusPill v-if="session.feedback" :status="session.feedback.sentiment" />
-        <button v-else type="button" class="btn btn-sm btn-soft-warning" @click="feedbackFor = session">Give feedback</button>
+        <button v-else-if="new Date(session.scheduled_at) <= new Date()" type="button" class="btn btn-sm btn-soft-warning" @click="feedbackFor = session">Give feedback</button>
+        <span v-else class="small text-secondary">Feedback opens after the session</span>
       </div>
       <p v-if="!history.length" class="panel text-secondary mb-0">Your completed sessions will show up here.</p>
     </div>

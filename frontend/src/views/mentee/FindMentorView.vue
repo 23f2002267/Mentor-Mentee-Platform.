@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import MentorDetailsModal from '@/components/mentee/MentorDetailsModal.vue'
 import { AllMentorTags, MentorTags } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
@@ -32,14 +32,31 @@ function clearFilters() {
   search.value = ''
 }
 
-const matches = computed(() => {
-  const term = search.value.trim().toLowerCase()
-  return store.availableMentors
-    .filter((m) => !applied.value.length || applied.value.some((t) => m.profile.tags.includes(t)))
-    .filter((m) => !term || [m.full_name, m.profile.current_role, ...m.profile.tags, ...m.profile.domains].join(' ').toLowerCase().includes(term))
-    .map((mentor) => ({ mentor, percent: store.matchPercent(mentor, me.value, applied.value) }))
-    .sort((a, b) => b.percent - a.percent)
+// The backend filters by topic and search text, and ranks by match (best first).
+const matches = ref([])
+const loading = ref(false)
+let latestSearch = 0
+async function loadMatches() {
+  const run = ++latestSearch
+  loading.value = true
+  try {
+    const results = await store.searchMentors({ tags: applied.value, q: search.value })
+    if (run === latestSearch) matches.value = results
+  } catch (error) {
+    if (run === latestSearch) store.toast(error.message, 'warning')
+  } finally {
+    if (run === latestSearch) loading.value = false
+  }
+}
+let searchTimer = null
+watch(applied, loadMatches, { immediate: true })
+watch(search, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(loadMatches, 300)
 })
+// A request sent, accepted or withdrawn changes which mentors have room.
+watch(() => store.availableMentors.length, loadMatches)
+onBeforeUnmount(() => clearTimeout(searchTimer))
 
 const myRequests = computed(() => store.openRequestsForMentee(me.value.id))
 const activeMentorship = computed(() => store.activeMentorshipForMentee(me.value.id))
@@ -53,7 +70,7 @@ const activeMentorship = computed(() => store.activeMentorshipForMentee(me.value
     </div>
 
     <div v-if="activeMentorship" class="notice notice-info py-2">
-      You're already matched with {{ store.userById(activeMentorship.mentor_id).full_name }}. You can browse, but you can't send new requests.
+      You're already matched with {{ store.userById(activeMentorship.mentor_id)?.full_name }}. You can browse, but you can't send new requests.
     </div>
 
     <div class="finder">
@@ -85,7 +102,7 @@ const activeMentorship = computed(() => store.activeMentorshipForMentee(me.value
             <h2 class="section-title">Your active requests ({{ myRequests.length }})</h2>
             <div v-for="request in myRequests" :key="request.id" class="list-row muted">
               <div>
-                <strong>{{ store.userById(request.mentor_id).full_name }}</strong>
+                <strong>{{ store.userById(request.mentor_id)?.full_name }}</strong>
                 <span class="dot-sep">Sent {{ timeAgo(request.requested_at) }}</span>
                 <div class="small text-secondary">"{{ request.message }}"</div>
               </div>
@@ -101,7 +118,7 @@ const activeMentorship = computed(() => store.activeMentorshipForMentee(me.value
             <div class="text-secondary">{{ mentor.profile.tags.join(', ') }}</div>
             <div class="text-secondary">{{ percent }}% match</div>
           </button>
-          <p v-if="!matches.length" class="text-secondary">No mentors match these filters. Try clearing some of them.</p>
+          <p v-if="!matches.length && !loading" class="text-secondary">No mentors match these filters. Try clearing some of them.</p>
         </div>
       </div>
     </div>

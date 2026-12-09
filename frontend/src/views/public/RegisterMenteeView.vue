@@ -27,6 +27,12 @@ const dragging = ref(false)
 const documentError = ref('')
 const otp = ref('')
 const resend = useCountdown()
+const documentFile = ref(null)
+const codeComplete = computed(() => /^\d{6}$/.test(otp.value))
+const submitting = ref(false)
+const formError = ref('')
+// Problems the backend found with step 1, shown on those fields.
+const serverErrors = reactive({ emailLocal: '', roll_number: '', document: '' })
 
 const form = reactive({
   emailLocal: '',
@@ -41,6 +47,9 @@ const form = reactive({
   other_description: '',
 })
 
+watch(() => form.emailLocal, () => (serverErrors.emailLocal = ''))
+watch(() => form.roll_number, () => (serverErrors.roll_number = ''))
+
 const email = computed(() => `${form.emailLocal.trim().toLowerCase()}${EMAIL_DOMAIN}`)
 const secondaryOptions = computed(() => [...(SecondaryCategories[form.primary] ?? []), 'Other'])
 const needsManualMatching = computed(() => form.primary === 'OTHER' || form.secondary === 'Other')
@@ -50,13 +59,9 @@ watch(() => form.primary, () => {
 })
 
 const errors = computed(() => ({
-  emailLocal: !/^[a-z0-9._-]+$/i.test(form.emailLocal.trim())
-    ? 'Enter the part of your email before @.'
-    : store.emailTaken(email.value)
-      ? 'An account with this email already exists.'
-      : '',
+  emailLocal: !/^[a-z0-9._-]+$/i.test(form.emailLocal.trim()) ? 'Enter the part of your email before @.' : serverErrors.emailLocal,
   full_name: form.full_name.trim() ? '' : 'Enter your full name.',
-  roll_number: form.roll_number.trim() ? '' : 'Enter your roll number.',
+  roll_number: form.roll_number.trim() ? serverErrors.roll_number : 'Enter your roll number.',
   password: form.password.length >= 8 ? '' : 'Use at least 8 characters.',
   confirm: form.confirm === form.password && form.confirm ? '' : 'Passwords do not match.',
   academic_level: form.academic_level ? '' : 'Select your level.',
@@ -77,13 +82,60 @@ function setStep(next) {
   window.scrollTo(0, 0)
 }
 
-function goToStep(next) {
+async function goToStep(next) {
   attempted.value = true
+  formError.value = ''
   if (stepFields[step.value].some((f) => errors.value[f])) return
+  if (next === 3 && !(await sendRegistration())) return
   setStep(next)
-  if (next === 3) {
+  if (next === 3) resend.start()
+}
+
+// Step 2 to 3: the backend saves the details and the student ID, then emails the code.
+async function sendRegistration() {
+  submitting.value = true
+  try {
+    await store.registerMentee({
+      email: email.value,
+      full_name: form.full_name.trim(),
+      roll_number: form.roll_number.trim(),
+      password: form.password,
+      academic_level: form.academic_level,
+      primary: form.primary,
+      secondary: form.primary === 'OTHER' ? '' : form.secondary,
+      other_description: needsManualMatching.value ? form.other_description.trim() : '',
+      document: documentFile.value,
+    })
+    return true
+  } catch (error) {
+    const fieldByCode = {
+      EMAIL_TAKEN: 'emailLocal', INVALID_EMAIL: 'emailLocal', ROLL_NUMBER_TAKEN: 'roll_number',
+      INVALID_FILE: 'document', INVALID_FILE_TYPE: 'document', FILE_TOO_LARGE: 'document',
+    }
+    const field = fieldByCode[error.code]
+    if (field === 'document') {
+      documentError.value = error.message
+      setStep(1)
+    } else if (field) {
+      serverErrors[field] = error.message
+      setStep(1)
+      attempted.value = true
+    } else {
+      formError.value = error.message
+    }
+    return false
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function resendOtp() {
+  formError.value = ''
+  try {
+    await store.resendCode(email.value)
     resend.start()
-    store.toast('Demo mode: any 6 digits will work as the code.')
+  } catch (error) {
+    formError.value = error.message
   }
 }
 
@@ -96,6 +148,7 @@ function pickFile(file) {
     documentError.value = 'That file is larger than 5 MB.'
   } else {
     form.document = file.name
+    documentFile.value = file
   }
 }
 
@@ -104,20 +157,19 @@ function onDrop(event) {
   pickFile(event.dataTransfer.files[0])
 }
 
-function submit() {
+async function submit() {
   attempted.value = true
-  if (otp.value.length !== 6) return
-  const needs = [{ primary: form.primary, name: form.primary === 'OTHER' ? 'Other' : form.secondary, is_primary: true }]
-  store.registerMentee({
-    full_name: form.full_name.trim(),
-    email: email.value,
-    roll_number: form.roll_number.trim(),
-    academic_level: form.academic_level,
-    document: form.document,
-    needs,
-    other_description: needsManualMatching.value ? form.other_description.trim() : '',
-  })
-  router.push('/mentee/dashboard')
+  formError.value = ''
+  if (!codeComplete.value || submitting.value) return
+  submitting.value = true
+  try {
+    await store.verifyMenteeEmail(email.value, otp.value)
+    router.push('/mentee/dashboard')
+  } catch (error) {
+    formError.value = error.message
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -264,9 +316,12 @@ function submit() {
         </div>
       </template>
 
+      <div v-if="formError" class="notice notice-danger small mt-3" role="alert">{{ formError }}</div>
       <div class="d-flex gap-2 mt-4">
         <button type="button" class="btn btn-neutral btn-lg" @click="setStep(1)">Back</button>
-        <button type="submit" class="btn btn-primary btn-lg flex-grow-1">Continue to verification</button>
+        <button type="submit" class="btn btn-primary btn-lg flex-grow-1" :disabled="submitting">
+          {{ submitting ? 'Sending code...' : 'Continue to verification' }}
+        </button>
       </div>
     </form>
 
@@ -276,16 +331,19 @@ function submit() {
       <p class="text-secondary mb-4">We sent a 6-digit code to <strong class="text-break">{{ email }}</strong></p>
 
       <label class="form-label">Enter 6-digit code</label>
-      <OtpInput v-model="otp" :invalid="attempted && otp.length !== 6" />
-      <div v-if="attempted && otp.length !== 6" class="text-danger small mt-2">Enter all 6 digits.</div>
+      <OtpInput v-model="otp" :invalid="attempted && !codeComplete" />
+      <div v-if="attempted && !codeComplete" class="text-danger small mt-2">Enter all 6 digits.</div>
       <p class="small text-secondary mt-2 mb-4">
         <template v-if="resend.running.value">Didn't get it? Resend OTP in {{ resend.label.value }}</template>
-        <a v-else href="#" @click.prevent="resend.start()">Resend OTP</a>
+        <a v-else href="#" @click.prevent="resendOtp">Resend OTP</a>
       </p>
+      <div v-if="formError" class="notice notice-danger small mb-3" role="alert">{{ formError }}</div>
 
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-neutral btn-lg" @click="setStep(2)">Back</button>
-        <button type="submit" class="btn btn-primary btn-lg flex-grow-1">Verify and submit for review</button>
+        <button type="submit" class="btn btn-primary btn-lg flex-grow-1" :disabled="submitting">
+          {{ submitting ? 'Verifying...' : 'Verify and submit for review' }}
+        </button>
       </div>
     </form>
   </AuthSplit>

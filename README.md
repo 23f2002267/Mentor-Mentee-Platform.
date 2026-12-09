@@ -4,17 +4,15 @@ A web platform that pairs current IITM BS students with IITM BS alumni for one-t
 
 Software Engineering project, problem statement PS2. Team Neural_Space (SE-SEP2026-Team-012).
 
-## Project status Details
+## Project status
 
 | Part | Status |
 | --- | --- |
 | Frontend UI | Built for all three roles |
-| Backend and API | Not started |
-| Database | Designed (ER diagram), not implemented |
-| Authentication, email and file storage | Simulated in the UI |
-| Automated tests | None in this repository yet |
-
-The frontend runs entirely on dummy data held in browser memory. Nothing is saved, and refreshing the page logs you out and restores the original data.
+| Backend and API | Built (FastAPI and PostgreSQL), see [`backend/README.md`](backend/README.md) |
+| Frontend and API | Connected: every screen reads and saves through the API |
+| Email | Saved to `backend/outbox/` in development; SMTP in production |
+| Automated tests | Backend: pytest suite in `backend/tests` |
 
 ## Who it's for
 
@@ -72,33 +70,22 @@ The frontend runs entirely on dummy data held in browser memory. Nothing is save
 
 ## Getting started
 
-**Requires:** Node.js 20.19+ or 22.12+.
+1. Start the backend: follow [`backend/README.md`](backend/README.md) (Python 3.12+, PostgreSQL). The API runs on http://localhost:8000.
+2. Start the frontend:
 
-```sh
-cd frontend
-npm install
-npm run dev
-```
+   ```sh
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-Open the local URL Vite prints. To create a production build, run `npm run build`.
+   Open the local URL Vite prints. Vite forwards `/api` to the backend. See [`frontend/README.md`](frontend/README.md) for production builds.
 
-## Demo accounts
+## Accounts
 
-Open **Try a demo account** on the login page to log in with one click, or enter one of these emails with any password. During registration, any 6-digit OTP is accepted.
+The backend creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`. Students and alumni register through the app. In development, verification codes and temporary passwords are saved in `backend/outbox/` instead of being emailed.
 
-| Role | Email | What it shows |
-| --- | --- | --- |
-| Mentee | `21f1000123@ds.study.iitm.ac.in` | Matched with a mentor |
-| Mentee | `22f1000311@ds.study.iitm.ac.in` | No mentor, 2 open requests |
-| Mentee | `21f1000245@ds.study.iitm.ac.in` | Has asked to end the mentorship |
-| Mentee | `24f1000111@ds.study.iitm.ac.in` | Account under review |
-| Mentee | `24f1000555@ds.study.iitm.ac.in` | Registration rejected |
-| Mentor | `rahul.v@alumni.iitm.ac.in` | Active mentee, extra-capacity prompt |
-| Mentor | `meera.j@alumni.iitm.ac.in` | No mentee, 1 incoming request |
-| Mentor | `anil.r@alumni.iitm.ac.in` | Mentee has asked to end |
-| Admin | `admin@study.iitm.ac.in` | Admin console |
-
-To see an action reach another role, log out and log in as that person using the app's own links. Don't refresh, because that resets the data.
+Mentors who sign up get a temporary password by email, and the app asks them to replace it after logging in.
 
 ## Project structure
 
@@ -106,11 +93,11 @@ To see an action reach another role, log out and log in as that person using the
 frontend/
 ├── public/
 └── src/
+    ├── api/          API client: requests, login token, errors
     ├── assets/       Bootstrap theme overrides
     ├── components/   Shared UI, plus admin, chat, mentee and mentor components
     ├── composables/  Reusable Vue logic
     ├── constants/    Enums from the ER and class diagrams
-    ├── data/         Dummy data
     ├── layouts/      Public and dashboard page frames
     ├── router/       Routes and role-based access rules
     ├── stores/       Application state and actions
@@ -118,30 +105,21 @@ frontend/
     └── views/        Pages by role: public, mentee, mentor, admin, shared
 ```
 
-## Connecting a backend
+## How the frontend uses the API
 
-Pages read and change data only through [`frontend/src/stores/platform.js`](frontend/src/stores/platform.js). To connect a backend, replace its actions with API calls and remove [`frontend/src/data/seed.js`](frontend/src/data/seed.js). Field names and enums largely follow the ER and class diagrams.
-
-The UI currently needs some things the diagrams don't include, so these should be reviewed before building the database:
-
-- Chat messages and notifications have no tables
-- Mentorships need a request message and request date
-- A session has both mentee feedback and a mentor's meeting log, but only the feedback is modelled
-- Mentors have extra profile fields: industry, topic tags, bio, availability and proof documents
-- The class diagram includes `loginWithOtp()`, but login is now password only
+Pages read and change data only through [`frontend/src/stores/platform.js`](frontend/src/stores/platform.js), which calls the API through [`frontend/src/api/client.js`](frontend/src/api/client.js). The full list of endpoints is at `/api/docs` while the backend runs.
 
 ## Known limitations
 
-- Passwords and OTPs aren't checked
-- Emails aren't sent, and notifications appear only inside the app
-- Uploaded files and proofs aren't stored or viewable
-- Chat isn't live: a message appears when you log in as the other person
+- Chat and notifications update by polling (every 4 and 15 seconds), not instantly
 - The forgot-password link only points to the help page, as there's no reset flow
-- Mentors can log a session before its scheduled time, so the demo doesn't have to wait for real dates
+- The backend doesn't tell a mentee that their "Ask Admin" request is still waiting, so the dashboard only knows it after they send one in the current visit
+- There's no screen for admins to send the extra-capacity prompt or compliance reports; the backend supports both
+- Mentors can log a session before its scheduled time; mentees can give feedback only once it has taken place
 
 ## Open questions
 
-These still need confirming with programme stakeholders. "Current UI" describes the demo, not a final decision.
+These still need confirming with programme stakeholders. "Current UI" describes how the app works today, not a final decision.
 
 | Question | Current UI |
 | --- | --- |

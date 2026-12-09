@@ -19,11 +19,14 @@ const category = ref('')
 const notes = ref('')
 const attempted = ref(false)
 
-function submit() {
+const busy = ref(false)
+async function submit() {
   attempted.value = true
-  if (!category.value || !notes.value.trim()) return
-  store.logSession(props.session.id, { meeting_number: meeting.value, category: category.value, notes: notes.value.trim() })
-  emit('close')
+  if (!category.value || !notes.value.trim() || busy.value) return
+  busy.value = true
+  const saved = await store.logSession(props.session.id, { meeting_number: meeting.value, category: category.value, notes: notes.value.trim() })
+  busy.value = false
+  if (saved) emit('close')
 }
 </script>
 
