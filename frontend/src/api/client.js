@@ -126,4 +126,5 @@ export const api = {
   get: (path, query) => request('GET', path, { query }),
   post: (path, body, options = {}) => request('POST', path, { body, ...options }),
   patch: (path, body) => request('PATCH', path, { body }),
+  delete: (path) => request('DELETE', path),
 }
