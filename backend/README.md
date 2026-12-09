@@ -11,8 +11,8 @@ All endpoints live under `/api`. Open `/api/docs` for the full, interactive list
 | Group | Endpoints |
 | --- | --- |
 | Auth | Mentee sign-up (`POST /auth/register/mentee`, then `/auth/register/mentee/verify`), mentor sign-up (`/auth/register/mentor/send-otp`, then `POST /auth/register/mentor` with the name, graduation year and profile; open to any email, the admin review decides), `/auth/otp/resend`, `/auth/login`, `/auth/logout`, `GET /auth/me`, `/auth/change-password` |
-| Profile | `PATCH /me/profile`, `POST /me/resubmit`, `GET` and `POST /me/documents` |
-| Files | `GET /files/photos/{name}` (public), `GET /files/documents/{id}/link` (admins), `GET /files/documents/{id}` (signed link) |
+| Profile | `PATCH /me/profile`, `POST /me/resubmit`, `GET /me/documents`; `POST /me/documents` and `DELETE /me/documents/{id}` only while the registration is rejected |
+| Files | `GET /files/photos/{name}` (public), `GET /files/documents/{id}/link` (admins, or the owner once verified or rejected), `GET /files/documents/{id}` (signed link) |
 | Matches | `GET /me/mentorships` (active matches with contact details), `POST /mentorship-requests/ask-admin` |
 | Sessions | `GET /sessions`, `POST /sessions` (mentors), `POST /sessions/{id}/feedback` (mentees), `POST /sessions/{id}/log` (mentors) |
 | Ending a mentorship | `GET` and `POST /end-requests`, `GET /end-requests/{id}`, then `/withdraw`, `/confirm` or `/dispute` on one request |

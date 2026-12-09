@@ -1,5 +1,7 @@
 """Profile editing, resubmitting after a rejection, and uploading more documents (S1-5)."""
 
+import uuid
+
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
@@ -136,6 +138,25 @@ def resubmit(session: Session, user: User) -> None:
     session.commit()
 
 
+def _check_documents_open(user: User) -> None:
+    """Documents change only after a rejection, so what an admin reviewed or approved stays as it was (issue #11)."""
+    if user.status != AccountStatus.REJECTED:
+        raise AppError(409, "NOT_REJECTED", "Documents can be changed only while your registration is rejected.")
+
+
+def delete_document(session: Session, storage: LocalStorage, user: User, document_id: uuid.UUID) -> None:
+    document = next((d for d in user.documents if d.id == document_id), None)
+    if document is None:  # someone else's document looks the same as a missing one
+        raise AppError(404, "NOT_FOUND", "Document not found.")
+    _check_documents_open(user)
+    if user.role == UserRole.MENTEE and len(user.documents) == 1:
+        raise AppError(409, "LAST_DOCUMENT", "Upload the new document first, then delete this one. An admin needs one to review.")
+    session.delete(document)
+    user.documents.remove(document)
+    session.commit()
+    storage.delete(document.file_url)  # only once the row is gone, so a failed commit loses no file
+
+
 def add_document(
     session: Session,
     storage: LocalStorage,
@@ -150,6 +171,7 @@ def add_document(
         allowed, default = MENTOR_DOCUMENT_TYPES, DocumentType.OTHER
     else:
         raise AppError(400, "NO_PROFILE", "Admin accounts don't upload verification documents.")
+    _check_documents_open(user)
     document_type = document_type or default
     if document_type not in allowed:
         raise AppError(422, "INVALID_DOCUMENT_TYPE", "That kind of document isn't accepted for this account.")
@@ -157,7 +179,7 @@ def add_document(
         raise AppError(
             409,
             "TOO_MANY_DOCUMENTS",
-            f"An account can hold at most {MAX_DOCUMENTS_PER_ACCOUNT} documents. Contact the programme office to remove one.",
+            f"An account can hold at most {MAX_DOCUMENTS_PER_ACCOUNT} documents. Delete one first.",
         )
     stored = save_document(storage, user.id, data)
     document = VerificationDocument(

@@ -648,8 +648,10 @@ paths:
       tags:
       - Profile
       summary: Upload a verification document
-      description: For a clearer student ID after a rejection, or for mentor proofs
-        (F-04, F-22).
+      description: 'Only while the registration is rejected, for example a clearer
+        student ID (F-22, issue #11). Then call
+
+        `POST /me/resubmit` to send the account back for review.'
       operationId: upload_document_api_me_documents_post
       requestBody:
         content:
@@ -681,7 +683,7 @@ paths:
             application/json:
               schema: *id001
         '409':
-          description: 'Conflict. Codes: `TOO_MANY_DOCUMENTS`.'
+          description: 'Conflict. Codes: `NOT_REJECTED`, `TOO_MANY_DOCUMENTS`.'
           content:
             application/json:
               schema: *id001
@@ -703,6 +705,60 @@ paths:
               schema: *id001
       security:
       - HTTPBearer: []
+  /api/me/documents/{document_id}:
+    delete:
+      tags:
+      - Profile
+      summary: Delete one of my documents
+      description: 'Only while the registration is rejected. To replace a document,
+        upload the new one, then delete the old
+
+        one: a mentee must keep at least one (issue #11).'
+      operationId: delete_document_api_me_documents__document_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Document Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: 'Unauthorized. Codes: `NOT_AUTHENTICATED`, `INVALID_TOKEN`,
+            `TOKEN_EXPIRED`.'
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`.'
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: 'Not Found. Codes: `NOT_FOUND`.'
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: 'Conflict. Codes: `NOT_REJECTED`, `LAST_DOCUMENT`.'
+          content:
+            application/json:
+              schema: *id001
+        '422':
+          description: 'Unprocessable Entity. Codes: `VALIDATION_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
+        '500':
+          description: 'Internal Server Error. Codes: `INTERNAL_ERROR`.'
+          content:
+            application/json:
+              schema: *id001
   /api/me/mentorships:
     get:
       tags:
@@ -778,9 +834,16 @@ paths:
     get:
       tags:
       - Files
-      summary: A link to view a document (admins)
-      description: Returns a link that works for a few minutes, so the document can
+      summary: A link to view a document
+      description: 'Returns a link that works for a few minutes, so the document can
         open in a new browser tab.
+
+
+        Admins can open any document. Mentors and mentees can open only their own,
+        once their account is verified,
+
+        or while it is rejected so they can see what to replace (issue #11). Anyone
+        else''s looks missing (404).'
       operationId: document_link_api_files_documents__document_id__link_get
       security:
       - HTTPBearer: []
@@ -807,7 +870,7 @@ paths:
               schema: *id001
         '403':
           description: 'Forbidden. Codes: `ACCOUNT_RESTRICTED`, `EMAIL_NOT_VERIFIED`,
-            `FORBIDDEN`.'
+            `ACCOUNT_NOT_VERIFIED`.'
           content:
             application/json:
               schema: *id001
