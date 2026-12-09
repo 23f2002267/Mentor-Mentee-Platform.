@@ -6,7 +6,7 @@ import StatusPill from '@/components/StatusPill.vue'
 import CreateSessionModal from '@/components/mentor/CreateSessionModal.vue'
 import MentorLogModal from '@/components/mentor/MentorLogModal.vue'
 import { usePlatformStore } from '@/stores/platform'
-import { dateTimeRange, shortDate } from '@/utils/format'
+import { dateTimeRange, duration, shortDate } from '@/utils/format'
 
 const store = usePlatformStore()
 const route = useRoute()
@@ -65,6 +65,7 @@ const logFor = ref(null)
           <strong>{{ session.topic }}</strong>
           <span class="dot-sep">{{ store.sessionMentee(session).full_name }}</span>
           <span class="dot-sep">{{ dateTimeRange(session.scheduled_at, session.duration_mins) }}</span>
+          <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
         </div>
         <div class="d-flex gap-2">
           <a class="btn btn-sm btn-soft-info" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
@@ -80,6 +81,7 @@ const logFor = ref(null)
           <strong>{{ session.topic }}</strong>
           <span class="dot-sep">{{ store.sessionMentee(session).full_name }}</span>
           <span class="dot-sep">{{ shortDate(session.scheduled_at) }}</span>
+          <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
           <div v-if="session.feedback">"{{ session.feedback.comment }}"</div>
           <div v-else class="text-secondary">Awaiting mentee feedback</div>
           <div v-if="session.mentor_log" class="small text-secondary"><strong>Your note:</strong> {{ session.mentor_log.notes }}</div>

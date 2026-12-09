@@ -13,6 +13,8 @@ from pydantic import AwareDatetime, BaseModel, Field
 from app.models.enums import EndReason, EndRequestStatus, MentorLogCategory, MentorshipStatus, Sentiment, SessionStatus
 from app.schemas.common import HttpUrl, trimmed
 
+MAX_SESSION_MINUTES = 480  # 8 hours
+
 Text = trimmed(2000)
 
 
@@ -25,6 +27,7 @@ class SessionIn(BaseModel):
     scheduled_at: AwareDatetime = Field(description="Must be in the future and include a time zone, e.g. 2026-11-20T12:30:00Z")
     meeting_link: HttpUrl
     agenda: trimmed(2000, min_length=None) = ""
+    duration_mins: int = Field(default=60, ge=1, le=MAX_SESSION_MINUTES, description="Length in minutes, 1 to 480. Defaults to 60.")
 
 
 class FeedbackIn(BaseModel):

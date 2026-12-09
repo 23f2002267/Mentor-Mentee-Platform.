@@ -321,6 +321,7 @@ def test_scheduling_rules(api, db_session):
 
     created = api.post("/api/sessions", headers=login_as(db_session, RAHUL), json=body)
     assert created.status_code == 201 and created.json()["status"] == "SCHEDULED"
+    assert created.json()["duration_mins"] == 60  # the default when none is given
     assert db_session.scalar(select(Notification).where(Notification.message == 'Rahul Verma scheduled "System design".'))
 
     past = api.post("/api/sessions", headers=login_as(db_session, RAHUL), json=body | {"scheduled_at": "2020-01-01T10:00:00Z"})
@@ -328,6 +329,20 @@ def test_scheduling_rules(api, db_session):
     assert api.post("/api/sessions", headers=login_as(db_session, MEERA), json=body).status_code == 404  # not her mentee
     naive = api.post("/api/sessions", headers=login_as(db_session, RAHUL), json=body | {"scheduled_at": "2099-01-01T10:00:00"})
     assert naive.status_code == 422  # a time without a time zone is ambiguous
+
+
+def test_session_duration(api, db_session):
+    priya_match = str(db_session.scalar(select(Mentorship).where(Mentorship.mentee_id == user(db_session, PRIYA).id)).id)
+    body = {"mentorship_id": priya_match, "topic": "Mock interview", "scheduled_at": "2099-01-02T10:00:00Z", "meeting_link": "https://meet.example.com/y"}
+    headers = login_as(db_session, RAHUL)
+
+    created = api.post("/api/sessions", headers=headers, json=body | {"duration_mins": 45})
+    assert created.status_code == 201 and created.json()["duration_mins"] == 45
+    listed = {s["id"]: s for s in api.get("/api/sessions", headers=headers).json()}
+    assert listed[created.json()["id"]]["duration_mins"] == 45
+
+    for bad in (0, -30, 481, "an hour"):
+        assert api.post("/api/sessions", headers=headers, json=body | {"duration_mins": bad}).status_code == 422
 
 
 def test_mentee_feedback_rules(api, db_session):

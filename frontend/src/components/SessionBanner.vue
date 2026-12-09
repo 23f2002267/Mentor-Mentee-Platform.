@@ -1,5 +1,5 @@
 <script setup>
-import { dateTime } from '@/utils/format'
+import { dateTime, duration } from '@/utils/format'
 
 defineProps({
   session: { type: Object, required: true },
@@ -15,6 +15,7 @@ defineProps({
         <strong>Next session</strong>
         <span class="dot-sep">{{ session.topic }} with {{ counterpart.full_name }}</span>
         <span class="dot-sep">{{ dateTime(session.scheduled_at) }}</span>
+        <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
       </div>
       <div v-if="$slots.default" class="d-flex gap-2"><slot /></div>
     </div>

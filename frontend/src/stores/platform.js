@@ -488,8 +488,8 @@ export const usePlatformStore = defineStore('platform', () => {
     run(() => api.post('/me/capacity-request/accept'), 'Thanks! You can now take one more mentee.')
   const dismissCapacityPrompt = () => run(() => api.post('/me/capacity-request/decline'))
 
-  const createSession = ({ mentorship_id, topic, scheduled_at, meeting_link, agenda }) =>
-    run(() => api.post('/sessions', { mentorship_id, topic, scheduled_at, meeting_link, agenda }), 'Session created.')
+  const createSession = ({ mentorship_id, topic, scheduled_at, duration_mins, meeting_link, agenda }) =>
+    run(() => api.post('/sessions', { mentorship_id, topic, scheduled_at, duration_mins, meeting_link, agenda }), 'Session created.')
 
   const logSession = (sessionId, { meeting_number, category, notes }) =>
     run(() => api.post(`/sessions/${sessionId}/log`, { meeting_number, category, notes }), 'Meeting log submitted.')

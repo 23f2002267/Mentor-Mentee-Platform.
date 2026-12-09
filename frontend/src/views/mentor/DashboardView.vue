@@ -8,7 +8,7 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import WeekChart from '@/components/WeekChart.vue'
 import CreateSessionModal from '@/components/mentor/CreateSessionModal.vue'
 import { usePlatformStore } from '@/stores/platform'
-import { dateTime, firstName, shortDate, timeAgo } from '@/utils/format'
+import { dateTime, duration, firstName, shortDate, timeAgo } from '@/utils/format'
 import { levelLabel, needsSummary } from '@/utils/profile'
 
 const store = usePlatformStore()
@@ -164,7 +164,7 @@ const schedulingFor = ref(null)
                 </div>
                 <div>
                   <dt>Next session</dt>
-                  <dd>{{ nextSessionFor(mentorship) ? dateTime(nextSessionFor(mentorship).scheduled_at) : 'Not scheduled' }}</dd>
+                  <dd>{{ nextSessionFor(mentorship) ? `${dateTime(nextSessionFor(mentorship).scheduled_at)} · ${duration(nextSessionFor(mentorship).duration_mins)}` : 'Not scheduled' }}</dd>
                 </div>
               </dl>
               <div class="d-flex flex-wrap gap-2">
@@ -259,7 +259,7 @@ const schedulingFor = ref(null)
                     <span class="fw-semibold">{{ session.topic }}</span>
                     <span v-if="index === 0" class="status-pill pill-brand table-pill">Next</span>
                   </div>
-                  <div class="small text-secondary">{{ store.sessionMentee(session).full_name }} &middot; {{ dateTime(session.scheduled_at) }}</div>
+                  <div class="small text-secondary">{{ store.sessionMentee(session).full_name }} &middot; {{ dateTime(session.scheduled_at) }} &middot; {{ duration(session.duration_mins) }}</div>
                 </td>
                 <td class="text-end">
                   <a class="btn btn-soft-info btn-sm" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join</a>

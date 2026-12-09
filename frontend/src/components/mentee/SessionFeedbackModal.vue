@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import { Sentiment } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
-import { shortDate } from '@/utils/format'
+import { duration, shortDate } from '@/utils/format'
 
 const props = defineProps({ session: { type: Object, required: true } })
 const emit = defineEmits(['close'])
@@ -29,7 +29,7 @@ async function submit() {
   <BaseModal title="How was your session?" @close="emit('close')">
     <form id="feedback-form" novalidate @submit.prevent="submit">
       <p class="small text-secondary">
-        {{ session.topic }} with {{ store.sessionMentor(session).full_name }} &middot; {{ shortDate(session.scheduled_at) }}
+        {{ session.topic }} with {{ store.sessionMentor(session).full_name }} &middot; {{ shortDate(session.scheduled_at) }} &middot; {{ duration(session.duration_mins) }}
       </p>
       <fieldset class="mb-3">
         <legend class="form-label">Overall experience</legend>

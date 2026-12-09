@@ -9,7 +9,7 @@ import AskAdminModal from '@/components/mentee/AskAdminModal.vue'
 import MentorDetailsModal from '@/components/mentee/MentorDetailsModal.vue'
 import SessionFeedbackModal from '@/components/mentee/SessionFeedbackModal.vue'
 import { usePlatformStore } from '@/stores/platform'
-import { dateTime, firstName, shortDate, timeAgo } from '@/utils/format'
+import { dateTime, duration, firstName, shortDate, timeAgo } from '@/utils/format'
 import { levelLabel, needsSummary } from '@/utils/profile'
 
 const store = usePlatformStore()
@@ -211,7 +211,7 @@ async function submitEnd({ reason, feedback }) {
                     <span class="fw-semibold">{{ session.topic }}</span>
                     <span v-if="index === 0" class="status-pill pill-brand table-pill">Next</span>
                   </div>
-                  <div class="small text-secondary">{{ dateTime(session.scheduled_at) }}</div>
+                  <div class="small text-secondary">{{ dateTime(session.scheduled_at) }} &middot; {{ duration(session.duration_mins) }}</div>
                 </td>
                 <td class="text-end">
                   <a class="btn btn-soft-info btn-sm" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
@@ -239,7 +239,7 @@ async function submitEnd({ reason, feedback }) {
               <tr v-for="session in awaitingFeedback" :key="session.id">
                 <td>
                   <div class="fw-semibold">{{ session.topic }}</div>
-                  <div class="small text-secondary">{{ shortDate(session.scheduled_at) }}</div>
+                  <div class="small text-secondary">{{ shortDate(session.scheduled_at) }} &middot; {{ duration(session.duration_mins) }}</div>
                 </td>
                 <td class="text-end">
                   <button type="button" class="btn btn-soft-warning btn-sm text-nowrap" @click="feedbackFor = session">Give feedback</button>
