@@ -199,7 +199,7 @@ async function submit() {
         <label class="form-label" for="email">Institute email</label>
         <div class="input-group has-validation">
           <span class="input-group-text bg-white d-none d-sm-flex"><i class="bi bi-envelope" aria-hidden="true"></i></span>
-          <input id="email" v-model="form.emailLocal" class="form-control" :class="{ 'is-invalid': show('emailLocal') }" placeholder="e.g. 21f1000123" autocomplete="username" />
+          <input maxlength="50" id="email" v-model="form.emailLocal" class="form-control" :class="{ 'is-invalid': show('emailLocal') }" placeholder="e.g. 21f1000123" autocomplete="username" />
           <span class="input-group-text">{{ EMAIL_DOMAIN }}</span>
           <div class="invalid-feedback">{{ errors.emailLocal }}</div>
         </div>
@@ -208,18 +208,18 @@ async function submit() {
       <div class="row g-3 mb-3">
         <div class="col-sm-6">
           <label class="form-label" for="full-name">Full name</label>
-          <input id="full-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': show('full_name') }" placeholder="e.g. Priya Sharma" autocomplete="name" />
+          <input maxlength="50" id="full-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': show('full_name') }" placeholder="e.g. Priya Sharma" autocomplete="name" />
           <div class="invalid-feedback">{{ errors.full_name }}</div>
         </div>
         <div class="col-sm-6">
           <label class="form-label" for="roll">Student roll number</label>
-          <input id="roll" v-model="form.roll_number" class="form-control" :class="{ 'is-invalid': show('roll_number') }" placeholder="e.g. 21f1000123" />
+          <input maxlength="50" id="roll" v-model="form.roll_number" class="form-control" :class="{ 'is-invalid': show('roll_number') }" placeholder="e.g. 21f1000123" />
           <div class="invalid-feedback">{{ errors.roll_number }}</div>
         </div>
         <div class="col-sm-6">
           <label class="form-label" for="password">Password</label>
           <div class="input-group has-validation">
-            <input id="password" v-model="form.password" :type="showPassword ? 'text' : 'password'" class="form-control" :class="{ 'is-invalid': show('password') }" autocomplete="new-password" aria-describedby="password-hint" />
+            <input maxlength="50" id="password" v-model="form.password" :type="showPassword ? 'text' : 'password'" class="form-control" :class="{ 'is-invalid': show('password') }" autocomplete="new-password" aria-describedby="password-hint" />
             <button type="button" class="btn btn-neutral" :aria-label="showPassword ? 'Hide passwords' : 'Show passwords'" @click="showPassword = !showPassword">
               <i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
             </button>
@@ -229,7 +229,7 @@ async function submit() {
         </div>
         <div class="col-sm-6">
           <label class="form-label" for="confirm">Confirm password</label>
-          <input id="confirm" v-model="form.confirm" :type="showPassword ? 'text' : 'password'" class="form-control" :class="{ 'is-invalid': show('confirm') }" autocomplete="new-password" />
+          <input maxlength="50" id="confirm" v-model="form.confirm" :type="showPassword ? 'text' : 'password'" class="form-control" :class="{ 'is-invalid': show('confirm') }" autocomplete="new-password" />
           <div class="invalid-feedback">{{ errors.confirm }}</div>
         </div>
       </div>

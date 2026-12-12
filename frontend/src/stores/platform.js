@@ -47,7 +47,7 @@ export const usePlatformStore = defineStore('platform', () => {
   const db = reactive(emptyDb())
   const toasts = ref([])
   const ready = ref(false)
-
+  
   function toast(text, variant = 'success') {
     const id = uid('toast')
     toasts.value.push({ id, text, variant })

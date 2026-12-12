@@ -49,7 +49,7 @@ function onKeydown(event) {
   if (event.key === 'Escape' && open.value && !document.querySelector('.modal.d-block')) close()
 }
 
-watch(me, () => {
+watch(() => me.value?.id, () => {
   pickedId.value = null
 })
 onMounted(() => document.addEventListener('keydown', onKeydown))

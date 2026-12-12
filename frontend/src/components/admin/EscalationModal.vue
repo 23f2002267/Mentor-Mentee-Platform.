@@ -74,8 +74,8 @@ async function onReject(payload) {
       </div>
       <div class="panel mb-3">
         <div class="panel-title">Request message</div>
+        <div>Topic: {{ escalation.requested_topic }}</div>
         <div>"{{ escalation.message }}"</div>
-        <div>Why unassigned: {{ escalation.reason }}</div>
       </div>
       <label class="form-label" for="assign-mentor">Assign a mentor manually</label>
       <select id="assign-mentor" v-model="mentorId" class="form-select" :class="{ 'is-invalid': attempted && !mentorId }">

@@ -28,11 +28,11 @@ async function submit() {
       <p class="small text-secondary">An administrator will look for a suitable mentor and pair you manually.</p>
       <div class="mb-3">
         <label class="form-label" for="ask-topic">What do you want help with?</label>
-        <input id="ask-topic" v-model="topic" class="form-control" :class="{ 'is-invalid': attempted && !topic.trim() }" />
+        <input id="ask-topic" maxlength="50" v-model="topic" class="form-control" :class="{ 'is-invalid': attempted && !topic.trim() }" />
         <div class="invalid-feedback">Add a topic.</div>
       </div>
       <label class="form-label" for="ask-message">Message</label>
-      <textarea id="ask-message" v-model="message" rows="4" class="form-control" :class="{ 'is-invalid': attempted && !message.trim() }" placeholder="Share your goals and any mentor preferences."></textarea>
+      <textarea maxlength="200"id="ask-message" v-model="message" rows="4" class="form-control" :class="{ 'is-invalid': attempted && !message.trim() }" placeholder="Share your goals and any mentor preferences."></textarea>
       <div class="invalid-feedback">Add a short message.</div>
     </form>
     <template #footer>

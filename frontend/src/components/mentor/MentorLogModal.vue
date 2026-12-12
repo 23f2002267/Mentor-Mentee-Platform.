@@ -37,9 +37,9 @@ async function submit() {
       <div class="mb-3">
         <div class="form-label">Meeting counter</div>
         <div class="d-flex align-items-center gap-2">
-          <button type="button" class="btn btn-neutral" aria-label="Previous meeting number" :disabled="meeting <= 1" @click="meeting -= 1"><i class="bi bi-dash" aria-hidden="true"></i></button>
+          <!-- <button type="button" class="btn btn-neutral" aria-label="Previous meeting number" :disabled="meeting <= 1" @click="meeting -= 1"><i class="bi bi-dash" aria-hidden="true"></i></button> -->
           <span class="btn btn-soft-danger pe-none px-4" aria-live="polite">Session #{{ meeting }}</span>
-          <button type="button" class="btn btn-neutral" aria-label="Next meeting number" @click="meeting += 1"><i class="bi bi-plus" aria-hidden="true"></i></button>
+          <!-- <button type="button" class="btn btn-neutral" aria-label="Next meeting number" @click="meeting += 1"><i class="bi bi-plus" aria-hidden="true"></i></button> -->
         </div>
       </div>
       <fieldset class="mb-3">
@@ -57,9 +57,9 @@ async function submit() {
         <textarea id="log-notes" v-model="notes" rows="4" class="form-control" :class="{ 'is-invalid': attempted && !notes.trim() }" placeholder="Document discussion points and progress notes..."></textarea>
         <div class="invalid-feedback">Add a short note.</div>
       </div>
-      <div class="notice notice-info small py-2">
+      <!-- <div class="notice notice-info small py-2">
         <i class="bi bi-info-circle" aria-hidden="true"></i> Strictly qualitative feedback. No star or numerical ratings are collected.
-      </div>
+      </div> -->
     </form>
     <template #footer>
       <button type="button" class="btn btn-neutral" @click="emit('close')">Cancel</button>
