@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppBrand from '@/components/AppBrand.vue'
 import ChangePasswordModal from '@/components/ChangePasswordModal.vue'
 import ChatWidget from '@/components/chat/ChatWidget.vue'
+import AiAssistantWidget from '@/components/AiAssistantWidget.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -111,7 +112,8 @@ async function logout() {
         <RouterView />
       </main>
     </div>
-    <ChatWidget v-if="showChatWidget" />
+    <ChatWidget v-if="showChatWidget" with-assistant />
+    <AiAssistantWidget />
     <ChangePasswordModal v-if="showPasswordPrompt" temporary @close="passwordPromptDismissed = true" />
   </div>
 </template>

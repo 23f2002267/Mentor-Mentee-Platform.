@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { aiApi } from '@/api/ai'
 import PieChart from '@/components/PieChart.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import WeekChart from '@/components/WeekChart.vue'
@@ -84,6 +85,21 @@ const verificationTables = computed(() => [
 
 const detailsFor = ref(null)
 const escalationFor = ref(null)
+const insights = ref(null)
+const insightsBusy = ref(false)
+
+async function loadInsights() {
+  insightsBusy.value = true
+  try {
+    insights.value = await aiApi.adminInsights()
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    insightsBusy.value = false
+  }
+}
+
+onMounted(loadInsights)
 </script>
 
 <template>
@@ -120,6 +136,33 @@ const escalationFor = ref(null)
       </section>
       <section class="panel panel-white admin-chart admin-pie">
         <PieChart caption="Mentee status" :slices="menteeSlices" unit="mentees" />
+      </section>
+
+      <section class="panel panel-white admin-insights">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <h2 class="section-title mb-0">AI programme insights</h2>
+          <button type="button" class="btn btn-sm btn-soft-info" :disabled="insightsBusy" @click="loadInsights">
+            <span v-if="insightsBusy" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <i v-else class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            Refresh
+          </button>
+        </div>
+        <div v-if="insightsBusy && !insights" class="text-secondary small">Building the latest programme digest...</div>
+        <div v-else-if="insights" class="row g-3">
+          <div class="col-md-4">
+            <div class="fw-semibold small text-secondary">Highlights</div>
+            <ul class="small mb-0"><li v-for="item in insights.highlights" :key="item">{{ item }}</li></ul>
+          </div>
+          <div class="col-md-4">
+            <div class="fw-semibold small text-secondary">Top topics</div>
+            <ul class="small mb-0"><li v-for="item in insights.top_topics" :key="item">{{ item }}</li></ul>
+          </div>
+          <div class="col-md-4">
+            <div class="fw-semibold small text-secondary">Risk flags</div>
+            <ul class="small mb-0"><li v-for="item in insights.risk_flags" :key="item">{{ item }}</li></ul>
+          </div>
+        </div>
+        <p v-else class="text-secondary small mb-0">No insight digest is available yet.</p>
       </section>
 
       <section class="table-card">
@@ -199,6 +242,7 @@ const escalationFor = ref(null)
 <style scoped>
 .admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .admin-chart { position: relative; min-width: 0; padding: 0.6rem 0.9rem; }
+.admin-insights { grid-column: 1 / -1; }
 
 /* Tablets: charts on top, then an even two-column grid. */
 @media (min-width: 768px) {

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
+import { aiApi } from '@/api/ai'
 import { MentorLogCategory } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
 
@@ -20,6 +21,22 @@ const notes = ref('')
 const attempted = ref(false)
 
 const busy = ref(false)
+const aiBusy = ref(false)
+
+async function draftFromChat() {
+  if (aiBusy.value) return
+  aiBusy.value = true
+  try {
+    const result = await aiApi.draftSessionLog(props.session.id)
+    category.value = result.suggested_category
+    notes.value = result.draft_notes.slice(0, 2000)
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    aiBusy.value = false
+  }
+}
+
 async function submit() {
   attempted.value = true
   if (!category.value || !notes.value.trim() || busy.value) return
@@ -53,7 +70,14 @@ async function submit() {
         <div v-if="attempted && !category" class="text-danger small">Choose a category.</div>
       </fieldset>
       <div class="mb-3">
-        <label class="form-label" for="log-notes">Qualitative notes</label>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <label class="form-label" for="log-notes">Qualitative notes</label>
+          <button type="button" class="btn btn-sm btn-soft-info" :disabled="aiBusy" @click="draftFromChat">
+            <span v-if="aiBusy" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <i v-else class="bi bi-stars" aria-hidden="true"></i>
+            Draft from chat
+          </button>
+        </div>
         <textarea id="log-notes" v-model="notes" rows="4" class="form-control" :class="{ 'is-invalid': attempted && !notes.trim() }" placeholder="Document discussion points and progress notes..."></textarea>
         <div class="invalid-feedback">Add a short note.</div>
       </div>

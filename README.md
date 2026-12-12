@@ -11,6 +11,7 @@ Software Engineering project, problem statement PS2. Team Neural_Space (SE-SEP20
 | Frontend UI | Built for all three roles |
 | Backend and API | Built (FastAPI and PostgreSQL), see [`backend/README.md`](backend/README.md) |
 | Frontend and API | Connected: every screen reads and saves through the API |
+| AI assistance | Built for mentees, mentors, administrators and the shared platform assistant |
 | Email | Saved to `backend/outbox/` in development; SMTP in production |
 | Automated tests | Backend: pytest suite in `backend/tests` |
 
@@ -58,6 +59,13 @@ Software Engineering project, problem statement PS2. Team Neural_Space (SE-SEP20
 - **Ending a mentorship:** either side can request it with written feedback, and the other side confirms or disputes. A mentee's request gives the mentor 5 days before it escalates to an admin. Disputes also go to an admin.
 - **Feedback:** qualitative only, with no star or numeric ratings
 
+### AI-assisted features
+- **Shared assistant:** role-aware platform help with conversation history and suggested actions
+- **Mentee:** draft a mentor-request introduction and generate preparation questions for an upcoming session
+- **Mentor:** generate a time-boxed session agenda, draft qualitative meeting notes from chat, and use smart reply chips
+- **Administrator:** generate a programme health digest, summarize conflict escalations, and recommend mentors for stalled requests
+- **Safety:** AI actions use the existing authentication and role checks, apply per-user rate limiting, and return a non-blocking error when the provider is unavailable
+
 ## Tech stack
 
 | Area | Technology |
@@ -67,11 +75,39 @@ Software Engineering project, problem statement PS2. Team Neural_Space (SE-SEP20
 | State | Pinia |
 | Styling | Bootstrap 5 (CSS only), Bootstrap Icons |
 | Build tool | Vite |
+| AI provider | AI Pipe OpenAI-compatible chat completions |
 
 ## Getting started
 
-1. Start the backend: follow [`backend/README.md`](backend/README.md) (Python 3.12+, PostgreSQL). The API runs on http://localhost:8000.
-2. Start the frontend:
+For a first-time setup on Linux/WSL, run from the project root:
+
+```sh
+./setup.sh
+```
+
+The setup script creates `venv`, installs backend and frontend dependencies, copies
+`backend/.env.example` to `backend/.env` when needed, and then runs [`startup.sh`](startup.sh).
+Review `backend/.env` before using AI features and add your `AIPIPE_TOKEN`.
+
+The AI Pipe settings in `backend/.env` are:
+
+```env
+AIPIPE_TOKEN=your-ai-pipe-token
+AIPIPE_BASE_URL=https://aipipe.org/openai/v1
+AIPIPE_MODEL=gpt-5.4-nano
+AI_TIMEOUT_SECONDS=15
+```
+
+Keep the real token only in `backend/.env`, which is ignored by Git. Never commit a token,
+password, OTP, authentication token, or verification-document URL.
+
+To start an already configured project without reinstalling dependencies:
+
+```sh
+./startup.sh
+```
+
+For manual setup, follow [`backend/README.md`](backend/README.md) (Python 3.12+, PostgreSQL), then start the frontend:
 
    ```sh
    cd frontend
@@ -108,6 +144,25 @@ frontend/
 ## How the frontend uses the API
 
 Pages read and change data only through [`frontend/src/stores/platform.js`](frontend/src/stores/platform.js), which calls the API through [`frontend/src/api/client.js`](frontend/src/api/client.js). The full list of endpoints is at `/api/docs` while the backend runs.
+
+## AI implementation
+
+The backend exposes role-protected endpoints under `/api/ai`:
+
+| Area | Endpoints |
+| --- | --- |
+| Shared | `POST /api/ai/chat-assistant` |
+| Mentee | `POST /api/ai/mentee/draft-request`, `POST /api/ai/mentee/session-prep/{session_id}` |
+| Mentor | `POST /api/ai/mentor/draft-agenda`, `POST /api/ai/mentor/draft-session-log/{session_id}`, `POST /api/ai/mentor/smart-replies/{mentorship_id}` |
+| Admin | `GET /api/ai/admin/escalations/{escalation_id}/brief`, `GET /api/ai/admin/escalations/{escalation_id}/recommend-mentors`, `GET /api/ai/admin/insights` |
+
+The backend sends only approved profile text, topics, agendas, chat messages, feedback notes,
+and escalation details to AI Pipe. It does not send passwords, OTPs, authentication tokens,
+verification-document contents, signed file URLs, or uploaded-file data.
+
+AI responses are validated against Pydantic schemas. Provider failures are returned as
+`503 AI_SERVICE_UNAVAILABLE`, and the frontend shows a non-blocking warning while leaving
+the normal platform actions usable.
 
 ## Known limitations
 

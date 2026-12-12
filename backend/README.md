@@ -21,6 +21,7 @@ All endpoints live under `/api`. Open `/api/docs` for the full, interactive list
 | Notifications | `GET /notifications`, `POST /notifications/read` |
 | Matching | `GET /mentors` (with `tags` and `q` filters), `GET /mentors/{id}`, `POST` and `GET /mentorship-requests`, then `/withdraw`, `/accept` or `/decline` on one request |
 | Admin | `GET /admin/users?role=MENTOR` (or `MENTEE`, with `status`, `q`, `industry`, `level`), `GET /admin/users/{id}`, then `/approve`, `/reject`, `/restrict` or `/lift-restriction` on one account; `GET /admin/overview` and `GET /admin/analytics`; `GET /admin/escalations`, then `/assign`, `/resolve` (conflicts) or `/reject`; `POST` and `GET /admin/reports`, then `GET /admin/reports/{id}/file` (CSV) |
+| AI | `POST /ai/chat-assistant`; mentee drafting/prep endpoints; mentor agenda/log/reply endpoints; admin brief, recommendation and insights endpoints |
 
 Logged-in requests send `Authorization: Bearer <access_token>`, using the token from login or sign-up. `POST /auth/logout` ends that one token. Changing the password returns a new token and ends every other session.
 
@@ -77,6 +78,27 @@ Run these from the `backend` folder.
    ```sh
    .venv\Scripts\python -m uvicorn app.main:app --reload
    ```
+
+   For AI features, set `AIPIPE_TOKEN` in `.env` to an AI Pipe token from
+   [aipipe.org/login](https://aipipe.org/login). The default API settings are:
+
+   ```env
+   AIPIPE_BASE_URL=https://aipipe.org/openai/v1
+   AIPIPE_MODEL=gpt-5.4-nano
+   AI_TIMEOUT_SECONDS=15
+   ```
+
+   Keep the real token only in the ignored `.env` file.
+
+   The AI service uses the documented AI Pipe OpenAI-compatible endpoint:
+
+   ```text
+   POST https://aipipe.org/openai/v1/chat/completions
+   Authorization: Bearer <AIPIPE_TOKEN>
+   ```
+
+   The request uses `gpt-5.4-nano` by default and the response is validated against a
+   Pydantic schema. Provider errors become `503 AI_SERVICE_UNAVAILABLE`.
 
 4. Open http://localhost:8000/api/docs for the interactive API docs, or http://localhost:8000/api/health for the health check.
 

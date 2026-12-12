@@ -1,0 +1,356 @@
+"""Role-specific AI feature behavior and the data passed to AI Pipe."""
+
+import json
+import uuid
+from datetime import timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.core.errors import AppError
+from app.models import (
+    Escalation,
+    MenteeProfile,
+    MentorProfile,
+    Mentorship,
+    MentorshipSession,
+    SessionFeedback,
+    SessionLog,
+    User,
+)
+from app.models.common import utcnow
+from app.models.enums import (
+    AccountStatus,
+    EscalationStatus,
+    EscalationType,
+    MentorshipStatus,
+    SessionStatus,
+)
+from app.schemas.ai import (
+    AgendaIn,
+    AgendaOut,
+    CaseBriefOut,
+    ChatAssistantIn,
+    ChatAssistantOut,
+    DraftRequestIn,
+    DraftRequestOut,
+    InsightsOut,
+    MentorRankingOut,
+    MentorRecommendationOut,
+    MentorRecommendationsOut,
+    SessionLogDraftOut,
+    SessionPrepOut,
+    SmartRepliesOut,
+)
+from app.services import chat
+from app.services.ai_service import generate_structured_json
+from app.services.matching import active_counts
+
+PLATFORM_RULES = (
+    "You are the assistant for an IITM BS mentoring platform. Ground answers in these rules: "
+    "mentees can have only one active 1:1 mentor; contact details unlock only for an ACTIVE mentorship; "
+    "a mentee's request to end a mentorship has a 5-day mutual confirmation window; feedback is qualitative "
+    "and never numeric; accounts require admin verification; and admins manually handle stalled or conflict cases."
+)
+
+
+def _prompt(data: object) -> str:
+    return json.dumps(data, ensure_ascii=False, default=str)
+
+
+def _mentee(session: Session, user: User) -> MenteeProfile:
+    profile = session.get(MenteeProfile, user.id)
+    if profile is None:
+        raise AppError(404, "NOT_FOUND", "Mentee profile not found.")
+    return profile
+
+
+def _mentor(session: Session, user: User) -> MentorProfile:
+    profile = session.get(MentorProfile, user.id)
+    if profile is None:
+        raise AppError(404, "NOT_FOUND", "Mentor profile not found.")
+    return profile
+
+
+def _own_session(session: Session, session_id: uuid.UUID, user: User, side: str) -> MentorshipSession:
+    item = session.get(MentorshipSession, session_id)
+    if item is None or getattr(item.mentorship, side) != user.id:
+        raise AppError(404, "NOT_FOUND", "Session not found.")
+    return item
+
+
+def _own_mentorship(session: Session, mentorship_id: uuid.UUID, user: User) -> Mentorship:
+    item = session.get(Mentorship, mentorship_id)
+    if item is None or item.mentor_id != user.id:
+        raise AppError(404, "NOT_FOUND", "Mentorship not found.")
+    return item
+
+
+def _recent_logs(session: Session, mentorship_id: uuid.UUID, limit: int) -> list[SessionLog]:
+    return list(
+        session.scalars(
+            select(SessionLog)
+            .join(MentorshipSession)
+            .where(MentorshipSession.mentorship_id == mentorship_id)
+            .order_by(SessionLog.submitted_at.desc())
+            .limit(limit)
+        )
+    )
+
+
+async def chat_assistant(session: Session, user: User, body: ChatAssistantIn) -> ChatAssistantOut:
+    system = (
+        f"{PLATFORM_RULES} The current user role is {user.role.value} and account status is "
+        f"{user.status.value}. Answer briefly, safely, and do not invent platform capabilities."
+    )
+    history = [{"role": item.role, "content": item.content} for item in body.history]
+    history.append({"role": "user", "content": body.message})
+    return await generate_structured_json(system, _prompt(history), ChatAssistantOut)
+
+
+async def draft_request(session: Session, user: User, body: DraftRequestIn) -> DraftRequestOut:
+    mentee = _mentee(session, user)
+    mentor = session.get(MentorProfile, body.mentor_id)
+    if mentor is None or mentor.user.status != AccountStatus.VERIFIED:
+        raise AppError(404, "NOT_FOUND", "Mentor not found.")
+
+    data = {
+        "mentee": {
+            "needs": [need.category.name for need in mentee.needs],
+            "academic_level": mentee.academic_level.value,
+            "other_description": mentee.other_description,
+        },
+        "mentor": {
+            "domains": [domain.name for domain in mentor.domains],
+            "current_role": mentor.current_position,
+            "about": mentor.about,
+        },
+    }
+    result = await generate_structured_json(
+        "Write a concise mentorship request intro and 2-3 specific match reasons. "
+        "Do not promise outcomes or use contact details. Keep the intro at most 200 characters.",
+        _prompt(data),
+        DraftRequestOut,
+    )
+    result.draft_message = result.draft_message.strip()[:200]
+    return result
+
+
+async def session_prep(session: Session, user: User, session_id: uuid.UUID) -> SessionPrepOut:
+    item = _own_session(session, session_id, user, "mentee_id")
+    logs = _recent_logs(session, item.mentorship_id, 2)
+    data = {
+        "session": {"topic": item.topic, "agenda": item.agenda},
+        "previous_mentor_notes": [log.notes for log in logs],
+    }
+    return await generate_structured_json(
+        "Generate 3-5 focused questions and a short preparation checklist for a mentee's upcoming session.",
+        _prompt(data),
+        SessionPrepOut,
+    )
+
+
+async def draft_agenda(session: Session, user: User, body: AgendaIn) -> AgendaOut:
+    mentorship = _own_mentorship(session, body.mentorship_id, user)
+    if mentorship.status != MentorshipStatus.ACTIVE:
+        raise AppError(409, "MENTORSHIP_NOT_ACTIVE", "A session agenda can only be generated for an active mentorship.")
+    mentee = session.get(MenteeProfile, mentorship.mentee_id)
+    if mentee is None:
+        raise AppError(404, "NOT_FOUND", "Mentee profile not found.")
+    logs = _recent_logs(session, mentorship.id, 5)
+    data = {
+        "topic": body.topic,
+        "mentee": {
+            "needs": [need.category.name for need in mentee.needs],
+            "academic_level": mentee.academic_level.value,
+        },
+        "previous_session_notes": [log.notes for log in logs],
+    }
+    result = await generate_structured_json(
+        "Create a structured, time-boxed agenda of at most 2000 characters. "
+        "Use the topic and prior notes; do not invent facts.",
+        _prompt(data),
+        AgendaOut,
+    )
+    result.agenda = result.agenda.strip()[:2000]
+    return result
+
+
+async def draft_session_log(session: Session, user: User, session_id: uuid.UUID) -> SessionLogDraftOut:
+    item = _own_session(session, session_id, user, "mentor_id")
+    messages = chat.messages(session, user, item.mentorship_id, None)[-20:]
+    data = {
+        "session": {"topic": item.topic, "agenda": item.agenda},
+        "messages": [
+            {"role": "mentor" if message.sender_id == user.id else "mentee", "content": message.text}
+            for message in messages
+        ],
+    }
+    result = await generate_structured_json(
+        "Summarize the key discussion points into qualitative mentor notes. "
+        "Do not add numeric ratings or invented details. Choose POSITIVE, NEEDS_ATTENTION, or PROGRESS.",
+        _prompt(data),
+        SessionLogDraftOut,
+    )
+    result.draft_notes = result.draft_notes.strip()[:2000]
+    return result
+
+
+async def smart_replies(session: Session, user: User, mentorship_id: uuid.UUID) -> SmartRepliesOut:
+    mentorship = _own_mentorship(session, mentorship_id, user)
+    if mentorship.status != MentorshipStatus.ACTIVE:
+        raise AppError(409, "MENTORSHIP_NOT_ACTIVE", "Smart replies are available only for active mentorships.")
+    messages = chat.messages(session, user, mentorship_id, None)[-5:]
+    data = [
+        {"role": "mentor" if message.sender_id == user.id else "mentee", "content": message.text}
+        for message in messages
+    ]
+    return await generate_structured_json(
+        "Return exactly 3 short, helpful reply suggestions a mentor can send next. "
+        "Keep each reply concise and avoid invented promises.",
+        _prompt(data),
+        SmartRepliesOut,
+    )
+
+
+async def escalation_brief(session: Session, escalation_id: uuid.UUID) -> CaseBriefOut:
+    escalation = session.get(Escalation, escalation_id)
+    if escalation is None:
+        raise AppError(404, "NOT_FOUND", "Escalation not found.")
+    completed = session.scalar(
+        select(func.count())
+        .select_from(MentorshipSession)
+        .where(
+            MentorshipSession.mentorship_id == escalation.mentorship_id,
+            MentorshipSession.status == SessionStatus.COMPLETED,
+        )
+    ) or 0
+    end_request = escalation.end_request
+    data = {
+        "type": escalation.type.value,
+        "requested_topic": escalation.requested_topic,
+        "reason": escalation.reason,
+        "message": escalation.message,
+        "completed_sessions": completed,
+        "end_request": (
+            {
+                "reason": end_request.reason.value,
+                "exit_feedback": end_request.exit_feedback,
+                "response_feedback": end_request.response_feedback,
+                "status": end_request.status.value,
+            }
+            if end_request
+            else None
+        ),
+    }
+    return await generate_structured_json(
+        "Create a neutral 3-bullet case brief comparing both sides. "
+        "Recommend RESOLVE, REJECT, or MEDIATE and explain the rationale.",
+        _prompt(data),
+        CaseBriefOut,
+    )
+
+
+async def recommend_mentors(session: Session, escalation_id: uuid.UUID) -> MentorRecommendationsOut:
+    escalation = session.get(Escalation, escalation_id)
+    if (
+        escalation is None
+        or escalation.type != EscalationType.STALLED
+        or escalation.status != EscalationStatus.OPEN
+    ):
+        raise AppError(409, "NOT_STALLED", "This escalation is not an open stalled request.")
+
+    mentors = session.scalars(
+        select(MentorProfile)
+        .join(MentorProfile.user)
+        .where(User.status == AccountStatus.VERIFIED)
+        .options(
+            selectinload(MentorProfile.user),
+            selectinload(MentorProfile.domains),
+            selectinload(MentorProfile.tags),
+        )
+    ).all()
+    counts = active_counts(session, [mentor.user_id for mentor in mentors])
+    available = [mentor for mentor in mentors if counts.get(mentor.user_id, 0) < mentor.capacity]
+    if not available:
+        return MentorRecommendationsOut(recommendations=[])
+
+    candidates = {
+        mentor.user_id: {
+            "mentor_id": str(mentor.user_id),
+            "full_name": mentor.user.full_name,
+            "current_role": mentor.current_position,
+            "domains": [domain.name for domain in mentor.domains],
+            "tags": [tag.name for tag in mentor.tags],
+            "about": mentor.about,
+        }
+        for mentor in available
+    }
+    data = {
+        "mentee": {
+            "other_description": escalation.mentee.other_description,
+            "requested_topic": escalation.requested_topic,
+        },
+        "candidates": list(candidates.values()),
+    }
+    ranking = await generate_structured_json(
+        "Rank up to 3 mentors semantically for the mentee's other-description and requested topic. "
+        "Return only mentor IDs from the candidates and explain each match briefly.",
+        _prompt(data),
+        MentorRankingOut,
+    )
+    recommendations = []
+    for item in ranking.recommendations:
+        candidate = candidates.get(item.mentor_id)
+        if candidate:
+            recommendations.append(
+                MentorRecommendationOut(
+                    mentor_id=item.mentor_id,
+                    full_name=candidate["full_name"],
+                    match_reason=item.match_reason,
+                )
+            )
+    return MentorRecommendationsOut(recommendations=recommendations)
+
+
+async def insights(session: Session) -> InsightsOut:
+    cutoff = utcnow() - timedelta(days=30)
+    feedback = session.execute(
+        select(MentorshipSession.topic, SessionFeedback.comment, SessionFeedback.sentiment)
+        .join(SessionFeedback, SessionFeedback.session_id == MentorshipSession.id)
+        .where(SessionFeedback.submitted_at >= cutoff)
+    ).all()
+    logs = session.execute(
+        select(MentorshipSession.topic, SessionLog.notes, SessionLog.category)
+        .join(SessionLog, SessionLog.session_id == MentorshipSession.id)
+        .where(SessionLog.submitted_at >= cutoff)
+    ).all()
+    escalations = session.scalars(
+        select(Escalation).where(
+            Escalation.status == EscalationStatus.OPEN,
+            Escalation.created_at >= cutoff,
+        )
+    ).all()
+    data = {
+        "session_feedback": [
+            {"topic": row.topic, "sentiment": row.sentiment.value, "comment": row.comment} for row in feedback
+        ],
+        "mentor_logs": [
+            {"topic": row.topic, "category": row.category.value, "notes": row.notes} for row in logs
+        ],
+        "open_escalations": [
+            {
+                "type": item.type.value,
+                "requested_topic": item.requested_topic,
+                "reason": item.reason,
+                "message": item.message,
+            }
+            for item in escalations
+        ],
+    }
+    return await generate_structured_json(
+        "Create a concise executive programme health digest. "
+        "Return highlights, top topics, and risk flags based only on the supplied recent data.",
+        _prompt(data),
+        InsightsOut,
+    )

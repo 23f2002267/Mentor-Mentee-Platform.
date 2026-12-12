@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
+import { aiApi } from '@/api/ai'
 import { usePlatformStore } from '@/stores/platform'
 
 const MAX_SESSION_MINUTES = 480 // 8 hours, the most the API accepts
@@ -36,6 +37,21 @@ const errors = computed(() => ({
 const show = (field) => attempted.value && errors.value[field]
 
 const busy = ref(false)
+const aiBusy = ref(false)
+
+async function autoFillAgenda() {
+  if (!form.mentorship_id || !form.topic.trim() || aiBusy.value) return
+  aiBusy.value = true
+  try {
+    const result = await aiApi.draftAgenda(form.mentorship_id, form.topic.trim())
+    form.agenda = result.agenda.slice(0, 2000)
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    aiBusy.value = false
+  }
+}
+
 async function submit() {
   attempted.value = true
   if (Object.values(errors.value).some(Boolean) || busy.value) return
@@ -95,7 +111,14 @@ async function submit() {
         <div class="invalid-feedback">{{ errors.meeting_link }}</div>
       </div>
       <div class="mb-3">
-        <label class="form-label" for="s-agenda">Agenda (optional)</label>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <label class="form-label" for="s-agenda">Agenda (optional)</label>
+          <button type="button" class="btn btn-sm btn-soft-info" :disabled="aiBusy || !form.mentorship_id || !form.topic.trim()" @click="autoFillAgenda">
+            <span v-if="aiBusy" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <i v-else class="bi bi-stars" aria-hidden="true"></i>
+            Auto-fill agenda
+          </button>
+        </div>
         <textarea id="s-agenda" v-model="form.agenda" rows="3" class="form-control" placeholder="What will you cover?"></textarea>
       </div>
       <button type="submit" class="btn btn-soft-info w-100">Create session</button>

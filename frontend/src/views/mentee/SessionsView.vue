@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatusPill from '@/components/StatusPill.vue'
 import SessionFeedbackModal from '@/components/mentee/SessionFeedbackModal.vue'
+import SessionPrepModal from '@/components/mentee/SessionPrepModal.vue'
 import { usePlatformStore } from '@/stores/platform'
 import { dateTimeRange, duration, shortDate } from '@/utils/format'
 
@@ -15,6 +16,7 @@ const sessions = computed(() => store.sessionsForMentee(me.value.id))
 const upcoming = computed(() => store.upcomingOf(sessions.value))
 const history = computed(() => store.historyOf(sessions.value))
 const feedbackFor = ref(null)
+const prepFor = ref(null)
 </script>
 
 <template>
@@ -37,7 +39,12 @@ const feedbackFor = ref(null)
           <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
           <div v-if="session.agenda" class="small text-secondary">Agenda: {{ session.agenda }}</div>
         </div>
-        <a class="btn btn-sm btn-soft-info" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join meet link</a>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-soft-info" @click="prepFor = session">
+            <i class="bi bi-stars" aria-hidden="true"></i> Prep questions
+          </button>
+          <a class="btn btn-sm btn-soft-info" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join meet link</a>
+        </div>
       </div>
       <p v-if="!upcoming.length" class="panel text-secondary mb-0">No upcoming sessions.</p>
     </div>
@@ -61,5 +68,6 @@ const feedbackFor = ref(null)
     </div>
 
     <SessionFeedbackModal v-if="feedbackFor" :session="feedbackFor" @close="feedbackFor = null" />
+    <SessionPrepModal v-if="prepFor" :session="prepFor" @close="prepFor = null" />
   </div>
 </template>

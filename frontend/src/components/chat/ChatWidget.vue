@@ -6,6 +6,8 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import { usePlatformStore } from '@/stores/platform'
 
 // Floating chat button and popover, available on every signed-in mentor and mentee screen.
+defineProps({ withAssistant: Boolean })
+
 const store = usePlatformStore()
 const router = useRouter()
 
@@ -57,7 +59,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div class="chat-widget">
+  <div class="chat-widget" :class="{ 'with-assistant': withAssistant }">
     <section v-if="open" class="widget-panel" role="dialog" aria-label="Chat">
       <header class="widget-header maroon-dots">
         <button
@@ -139,6 +141,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 <style scoped>
 /* Sits under modals (1050+) and toasts, above page content. */
 .chat-widget { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040; display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; }
+.chat-widget.with-assistant { bottom: 5.25rem; }
 
 .widget-trigger { position: relative; width: 3.5rem; height: 3.5rem; border: 0; border-radius: 50%; background: var(--brand); color: #fff; font-size: 1.45rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); transition: background 0.12s; }
 .widget-trigger:hover { background: var(--brand-dark); }
@@ -164,6 +167,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
 @media (max-width: 575.98px) {
   .chat-widget { right: 0.75rem; bottom: 0.75rem; }
+  .chat-widget.with-assistant { bottom: 5.25rem; }
   .widget-panel { width: calc(100vw - 1.5rem); height: calc(100dvh - 7rem); }
 }
 </style>

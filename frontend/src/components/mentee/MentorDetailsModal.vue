@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import { aiApi } from '@/api/ai'
 import { MESSAGE_LIMIT, MentorTags } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
 
@@ -28,6 +29,21 @@ const blockedReason = computed(() => {
 const tagsIn = (group) => props.mentor.profile.tags.filter((t) => MentorTags[group].includes(t)).join(', ') || 'none'
 
 const busy = ref(false)
+const aiBusy = ref(false)
+
+async function draftWithAi() {
+  if (aiBusy.value) return
+  aiBusy.value = true
+  try {
+    const result = await aiApi.draftRequest(props.mentor.id)
+    message.value = result.draft_message.slice(0, MESSAGE_LIMIT)
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    aiBusy.value = false
+  }
+}
+
 async function submit() {
   attempted.value = true
   if (blockedReason.value || !message.value.trim() || busy.value) return
@@ -62,7 +78,14 @@ async function submit() {
     </div>
     <div v-if="blockedReason" class="notice notice-info small">{{ blockedReason }}</div>
     <form v-else id="request-form" novalidate @submit.prevent="submit">
-      <label class="form-label" for="request-message">Message (max {{ MESSAGE_LIMIT }} characters)</label>
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <label class="form-label" for="request-message">Message (max {{ MESSAGE_LIMIT }} characters)</label>
+        <button type="button" class="btn btn-sm btn-soft-info" :disabled="aiBusy" @click="draftWithAi">
+          <span v-if="aiBusy" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          <i v-else class="bi bi-stars" aria-hidden="true"></i>
+          Draft with AI
+        </button>
+      </div>
       <textarea
         id="request-message"
         v-model="message"
