@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { aiApi } from '@/api/ai'
 import { usePlatformStore } from '@/stores/platform'
+import { marked } from 'marked'
 
 const store = usePlatformStore()
 const open = ref(false)
@@ -48,7 +49,7 @@ function chooseAction(action) {
       <div class="assistant-log" aria-live="polite">
         <div v-if="!history.length" class="assistant-empty">Ask a question about this platform.</div>
         <div v-for="(item, index) in history" :key="index" class="assistant-message" :class="item.role">
-          <div class="assistant-bubble">{{ item.content }}</div>
+          <div class="assistant-bubble" v-html="marked(item.content)"></div>
           <div v-if="item.actions?.length" class="assistant-actions">
             <button v-for="action in item.actions" :key="action" type="button" class="btn btn-sm btn-soft-info" @click="chooseAction(action)">
               {{ action }}
@@ -85,6 +86,8 @@ function chooseAction(action) {
 .assistant-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
 .assistant-busy { color: #666; font-size: .85rem; }
 .assistant-composer { display: flex; gap: .5rem; padding: .75rem; border-top: 1px solid var(--line); }
+.assistant-bubble :deep(p) {  margin-bottom: 0;}
+
 @media (max-width: 575.98px) {
   .assistant-widget { right: .75rem; bottom: .75rem; }
   .assistant-panel { width: calc(100vw - 1.5rem); height: calc(100dvh - 7rem); }

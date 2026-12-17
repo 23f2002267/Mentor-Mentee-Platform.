@@ -23,6 +23,7 @@ const me = computed(() => store.currentUser)
 const other = computed(() => store.chatPartner(props.conversation, me.value.id))
 const isActive = computed(() => props.conversation.status === 'ACTIVE')
 const isMentor = computed(() => me.value.role === 'MENTOR')
+const lastMessageId = computed(() => messages.value.at(-1)?.id)
 
 const messages = computed(() => store.messagesFor(props.conversation.id))
 const days = computed(() => {
@@ -75,13 +76,16 @@ watch(
 onBeforeUnmount(() => stopWatching?.())
 
 watch(
-  () => props.conversation.id,
-  async (id) => {
-    smartReplies.value = []
+  lastMessageId,
+  async (oldId, newId) => {
+    if (!newId) {
+      smartReplies.value = []
+      return
+    }
     if (!isMentor.value || !isActive.value) return
     smartBusy.value = true
     try {
-      const result = await aiApi.smartReplies(id)
+      const result = await aiApi.smartReplies(props.conversation.id)
       smartReplies.value = result.replies
     } catch (error) {
       store.toast(error.message, 'warning')
