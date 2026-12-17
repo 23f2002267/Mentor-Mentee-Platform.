@@ -1,62 +1,68 @@
-"""Role-specific AI feature behavior and the data passed to AI Pipe."""
-
 import json
 import uuid
 from datetime import timedelta
-
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
-
 from app.core.errors import AppError
-from app.models import (
-    Escalation,
-    MenteeProfile,
-    MentorProfile,
-    Mentorship,
-    MentorshipSession,
-    SessionFeedback,
-    SessionLog,
-    User,
-)
+from app.models import (Escalation,MenteeProfile,MentorProfile,Mentorship,MentorshipSession,SessionFeedback,SessionLog,User,)
 from app.models.common import utcnow
-from app.models.enums import (
-    AccountStatus,
-    EscalationStatus,
-    EscalationType,
-    MentorshipStatus,
-    SessionStatus,
-)
-from app.schemas.ai import (
-    AgendaIn,
-    AgendaOut,
-    CaseBriefOut,
-    ChatAssistantIn,
-    ChatAssistantOut,
-    DraftRequestIn,
-    DraftRequestOut,
-    InsightsOut,
-    MentorRankingOut,
-    MentorRecommendationOut,
-    MentorRecommendationsOut,
-    SessionLogDraftOut,
-    SessionPrepOut,
-    SmartRepliesOut,
-)
+from app.models.enums import (AccountStatus,EscalationStatus,EscalationType,MentorshipStatus,SessionStatus,)
+from app.schemas.ai import (AgendaIn,AgendaOut,CaseBriefOut,ChatAssistantIn,ChatAssistantOut,DraftRequestIn,DraftRequestOut,InsightsOut,MentorRankingOut,MentorRecommendationOut,MentorRecommendationsOut,SessionLogDraftOut,SessionPrepOut,SmartRepliesOut,)
 from app.services import chat
 from app.services.ai_service import generate_structured_json
 from app.services.matching import active_counts
 
-PLATFORM_RULES = (
-    "You are the assistant for an IITM BS mentoring platform. Ground answers in these rules: "
-    "mentees can have only one active 1:1 mentor; contact details unlock only for an ACTIVE mentorship; "
-    "a mentee's request to end a mentorship has a 5-day mutual confirmation window; feedback is qualitative "
-    "and never numeric; accounts require admin verification; and admins manually handle stalled or conflict cases."
-)
+PLATFORM_RULES = """
+You are the support assistant for the IITM BS Student Mentoring and Career Support Platform and will help user guide in platform usage.
+Answer user questions strictly based on the following platform rules and user role:
 
+- **Account Verification & Statuses:**
+  - All accounts require administrator verification (`UNDER_REVIEW` -> `VERIFIED`) before full platform access.
+  - Accounts still under review can only update their profile.
+  - `REJECTED` accounts receive admin feedback, update profile accordingly, and resubmit for review.
+  - `RESTRICTED` accounts cannot log in and need to contact administrator for access.
+  - Email, roll number, and graduation year cannot be changed after registration.
+
+- **Matching & Mentorship Limits:**
+  - Mentees can have only **one mentor** at a time.
+  - Verified mentees can browse available mentors form mentor section in left panel or ask admin for mentors (request message max 200 characters).
+  - Verified mentors can accept **only one** mentee requests on their dashboard. 
+  - Mentors review incoming requests and can accept or decline them. Accepting activates the mentorship and automatically closes the mentee's other open requests.
+  - Mentees who select "Other" as their primary guidance need are automatically routed to the administrator manual-matching queue upon approval.
+  - Unmatched mentees with no open requests can use "Ask Admin" to request manual pairing.
+
+- **Extra Capacity (Mentors):**
+  - Under development contact adminstrator for information.
+
+- **Contact Details & In-App Chat:**
+  - Contact details (email, mentor's profile/LinkedIn link, mentee's roll number) and in-app chat unlock **only** when a mentorship status is `ACTIVE`.
+  - Chat messages are limited to 1,000 characters and become read-only once a mentorship ends.
+
+- **Sessions & Qualitative Feedback:**
+  - Mentors can create sessions by navigating to session page from left panel and clicking "Create Session".
+  - Mentors schedule future mentoring sessions (topic, date/time, meeting link, agenda) and log completed meetings with a meeting count, category (Positive, Needs Attention, Progress), and written notes.
+  - Mentees can submit one feedback entry per session (Positive, Neutral, or Negative sentiment + written comment) after the session takes place.
+  - Feedback is strictly qualitative.
+
+- **Ending a Mentorship & Escalations:**
+  - Either party can request to end an active mentorship by selecting a reason (Goals Completed, Scope Mismatch, Inactive Communication, or Mentor Unavailable) and submitting exit feedback.
+  - The initiator can withdraw an end request while it is still `PENDING`.
+  - A mentee's end request gives the mentor a **5-day confirmation window**; if unanswered after 5 days, it automatically escalates to administrators.
+  - The other party can **Confirm** (ending the mentorship with their feedback) or **Dispute** (escalating to admins as a `CONFLICT`; the mentorship remains active until an admin decides).
+  - Administrators manually review `STALLED` (unmatched mentee) and `CONFLICT` (disputed/expired closure) escalations.
+
+- **Security:**
+  - Changing your password immediately logs out all existing sessions.
+
+Guidelines:
+- Keep answers concise, clear, role based and helpful.
+- Tailor explanations to the user's role (Mentee, Mentor, or Admin) when known.
+- Never invent features, policies, or numeric ratings that are not listed above.
+- If a user asks about account-specific issues or edge cases outside these rules, advise them to contact a programme administrator.
+""".strip()
 
 def _prompt(data: object) -> str:
     return json.dumps(data, ensure_ascii=False, default=str)
-
 
 def _mentee(session: Session, user: User) -> MenteeProfile:
     profile = session.get(MenteeProfile, user.id)
@@ -64,13 +70,11 @@ def _mentee(session: Session, user: User) -> MenteeProfile:
         raise AppError(404, "NOT_FOUND", "Mentee profile not found.")
     return profile
 
-
 def _mentor(session: Session, user: User) -> MentorProfile:
     profile = session.get(MentorProfile, user.id)
     if profile is None:
         raise AppError(404, "NOT_FOUND", "Mentor profile not found.")
     return profile
-
 
 def _own_session(session: Session, session_id: uuid.UUID, user: User, side: str) -> MentorshipSession:
     item = session.get(MentorshipSession, session_id)
@@ -78,13 +82,11 @@ def _own_session(session: Session, session_id: uuid.UUID, user: User, side: str)
         raise AppError(404, "NOT_FOUND", "Session not found.")
     return item
 
-
 def _own_mentorship(session: Session, mentorship_id: uuid.UUID, user: User) -> Mentorship:
     item = session.get(Mentorship, mentorship_id)
     if item is None or item.mentor_id != user.id:
         raise AppError(404, "NOT_FOUND", "Mentorship not found.")
     return item
-
 
 def _recent_logs(session: Session, mentorship_id: uuid.UUID, limit: int) -> list[SessionLog]:
     return list(
@@ -97,16 +99,13 @@ def _recent_logs(session: Session, mentorship_id: uuid.UUID, limit: int) -> list
         )
     )
 
-
 async def chat_assistant(session: Session, user: User, body: ChatAssistantIn) -> ChatAssistantOut:
     system = (
-        f"{PLATFORM_RULES} The current user role is {user.role.value} and account status is "
-        f"{user.status.value}. Answer briefly, safely, and do not invent platform capabilities."
+        f"{PLATFORM_RULES}. The current user role is {user.role.value} and account status is {user.status.value}. Answer briefly, safely, and do not invent platform capabilities."
     )
     history = [{"role": item.role, "content": item.content} for item in body.history]
     history.append({"role": "user", "content": body.message})
     return await generate_structured_json(system, _prompt(history), ChatAssistantOut)
-
 
 async def draft_request(session: Session, user: User, body: DraftRequestIn) -> DraftRequestOut:
     mentee = _mentee(session, user)
@@ -127,14 +126,12 @@ async def draft_request(session: Session, user: User, body: DraftRequestIn) -> D
         },
     }
     result = await generate_structured_json(
-        "Write a concise mentorship request intro and 2-3 specific match reasons. "
-        "Do not promise outcomes or use contact details. Keep the intro at most 200 characters.",
+        "Write a concise mentorship request intro and 2-3 specific match reasons. Do not promise outcomes or use contact details. Keep the intro at most 200 characters.",
         _prompt(data),
         DraftRequestOut,
     )
     result.draft_message = result.draft_message.strip()[:200]
     return result
-
 
 async def session_prep(session: Session, user: User, session_id: uuid.UUID) -> SessionPrepOut:
     item = _own_session(session, session_id, user, "mentee_id")
@@ -144,11 +141,10 @@ async def session_prep(session: Session, user: User, session_id: uuid.UUID) -> S
         "previous_mentor_notes": [log.notes for log in logs],
     }
     return await generate_structured_json(
-        "Generate 3-5 focused questions and a short preparation checklist for a mentee's upcoming session.",
+        "Generate 2-4 focused questions and a short preparation checklist for a mentee's upcoming session.",
         _prompt(data),
         SessionPrepOut,
     )
-
 
 async def draft_agenda(session: Session, user: User, body: AgendaIn) -> AgendaOut:
     mentorship = _own_mentorship(session, body.mentorship_id, user)
@@ -167,14 +163,12 @@ async def draft_agenda(session: Session, user: User, body: AgendaIn) -> AgendaOu
         "previous_session_notes": [log.notes for log in logs],
     }
     result = await generate_structured_json(
-        "Create a structured, time-boxed agenda of at most 2000 characters. "
-        "Use the topic and prior notes; do not invent facts.",
+        "Create a structured, time-boxed agenda of at most 200 characters. Use the topic and prior notes; do not invent facts.",
         _prompt(data),
         AgendaOut,
     )
-    result.agenda = result.agenda.strip()[:2000]
+    result.agenda = result.agenda.strip()[:200]
     return result
-
 
 async def draft_session_log(session: Session, user: User, session_id: uuid.UUID) -> SessionLogDraftOut:
     item = _own_session(session, session_id, user, "mentor_id")
@@ -187,14 +181,12 @@ async def draft_session_log(session: Session, user: User, session_id: uuid.UUID)
         ],
     }
     result = await generate_structured_json(
-        "Summarize the key discussion points into qualitative mentor notes. "
-        "Do not add numeric ratings or invented details. Choose POSITIVE, NEEDS_ATTENTION, or PROGRESS.",
+        "Summarize the key discussion points into qualitative mentor notes. Do not add numeric ratings or invented details. Choose POSITIVE, NEEDS_ATTENTION, or PROGRESS.",
         _prompt(data),
         SessionLogDraftOut,
     )
     result.draft_notes = result.draft_notes.strip()[:2000]
     return result
-
 
 async def smart_replies(session: Session, user: User, mentorship_id: uuid.UUID) -> SmartRepliesOut:
     mentorship = _own_mentorship(session, mentorship_id, user)
@@ -206,12 +198,10 @@ async def smart_replies(session: Session, user: User, mentorship_id: uuid.UUID) 
         for message in messages
     ]
     return await generate_structured_json(
-        "Return exactly 3 short, helpful reply suggestions a mentor can send next. "
-        "Keep each reply concise and avoid invented promises.",
+        "Return exactly 3 short, helpful reply suggestions a mentor can send next. Keep each reply concise and avoid invented promises.",
         _prompt(data),
         SmartRepliesOut,
     )
-
 
 async def escalation_brief(session: Session, escalation_id: uuid.UUID) -> CaseBriefOut:
     escalation = session.get(Escalation, escalation_id)
@@ -244,12 +234,10 @@ async def escalation_brief(session: Session, escalation_id: uuid.UUID) -> CaseBr
         ),
     }
     return await generate_structured_json(
-        "Create a neutral 3-bullet case brief comparing both sides. "
-        "Recommend RESOLVE, REJECT, or MEDIATE and explain the rationale.",
+        "Create a neutral 3-bullet case brief comparing both sides. Recommend RESOLVE, REJECT, or MEDIATE and explain the rationale.",
         _prompt(data),
         CaseBriefOut,
     )
-
 
 async def recommend_mentors(session: Session, escalation_id: uuid.UUID) -> MentorRecommendationsOut:
     escalation = session.get(Escalation, escalation_id)
@@ -294,8 +282,7 @@ async def recommend_mentors(session: Session, escalation_id: uuid.UUID) -> Mento
         "candidates": list(candidates.values()),
     }
     ranking = await generate_structured_json(
-        "Rank up to 3 mentors semantically for the mentee's other-description and requested topic. "
-        "Return only mentor IDs from the candidates and explain each match briefly.",
+        "Rank up to 3 mentors semantically for the mentee's other-description and requested topic. Return only mentor IDs from the candidates and explain each match briefly.",
         _prompt(data),
         MentorRankingOut,
     )
@@ -311,7 +298,6 @@ async def recommend_mentors(session: Session, escalation_id: uuid.UUID) -> Mento
                 )
             )
     return MentorRecommendationsOut(recommendations=recommendations)
-
 
 async def insights(session: Session) -> InsightsOut:
     cutoff = utcnow() - timedelta(days=30)
@@ -349,8 +335,7 @@ async def insights(session: Session) -> InsightsOut:
         ],
     }
     return await generate_structured_json(
-        "Create a concise executive programme health digest. "
-        "Return highlights, top topics, and risk flags based only on the supplied recent data.",
+        "Create a concise executive programme health digest. Return highlights, top topics, and risk flags based only on the supplied recent data.",
         _prompt(data),
         InsightsOut,
     )

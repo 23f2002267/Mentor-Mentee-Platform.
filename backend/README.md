@@ -4,6 +4,9 @@ The API for the IITM BS Student Mentoring and Career Support Platform (Team Neur
 
 **Status:** All of Sprint 1 (S1-0 to S1-13) and Sprint 2 (S2-1 to S2-12) are built: sessions, feedback and meeting logs, ending a mentorship, scheduled jobs with Celery, admin conflicts, extra capacity, chat, admin analytics and compliance reports. The frontend isn't connected to the Sprint 2 endpoints yet.
 
+See the [application class and ER diagrams](docs/application-diagrams.md) for the domain entities,
+database relationships, and mentorship request/response schemas.
+
 ## API at a glance
 
 All endpoints live under `/api`. Open `/api/docs` for the full, interactive list.
@@ -128,11 +131,16 @@ The admin is only created while the database has no admin, so changing `ADMIN_PA
 | Task | Command |
 | --- | --- |
 | Add another admin account | `.venv\Scripts\python -m scripts.create_admin EMAIL "Full Name"` |
+| Create local demo accounts | `.venv\Scripts\python -m scripts.seed_demo_accounts` |
 | Run the tests | `.venv\Scripts\python -m pytest` |
 | Update `docs/openapi.yaml` after changing an endpoint | `.venv\Scripts\python -m scripts.export_openapi` |
 | Create a migration after changing models | `.venv\Scripts\alembic revision --autogenerate -m "describe the change"` |
 | Apply migrations without starting the API | `.venv\Scripts\alembic upgrade head` |
 | Preview migration SQL without a database | `.venv\Scripts\alembic upgrade head --sql` |
+
+The demo-account seeder is limited to a local development database, adds 15 mentors and 15 mentees
+without changing existing accounts, and writes their generated login password and showcase notes to
+the ignored repository-root `demo_accounts.txt` file.
 
 A test fails if `docs/openapi.yaml` no longer matches the API, so the documented YAML can't drift from the code.
 

@@ -52,6 +52,16 @@ h1, h2, h3, h4, h5 { font-weight: 700; }
 .section-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
 a { text-underline-offset: 2px; }
 
+section.panel.admin-insights {
+    height: 100%;
+    max-height: 191px;
+    
+    overflow-y: auto;
+    
+    display: flex;
+    flex-direction: column;
+}
+
 /* Buttons */
 .btn { font-weight: 600; }
 .btn-primary {

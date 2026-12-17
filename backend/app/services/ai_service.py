@@ -1,18 +1,13 @@
-"""Shared AI Pipe/OpenAI-compatible structured JSON generation."""
-
 import json
 import logging
 from typing import TypeVar
-
 import httpx
 from pydantic import BaseModel, ValidationError
-
 from app.core.config import get_settings
 from app.core.errors import AppError
 
 logger = logging.getLogger(__name__)
 ResponseModel = TypeVar("ResponseModel", bound=BaseModel)
-
 
 async def generate_structured_json(
     system_prompt: str,

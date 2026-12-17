@@ -12,6 +12,7 @@ from app.models.common import utcnow
 from app.models.enums import (
     AccountStatus,
     AdminActionType,
+    EndReason,
     EndRequestStatus,
     EscalationStatus,
     EscalationType,
@@ -202,4 +203,20 @@ def overview(session: Session) -> OverviewOut:
             .select_from(User)
             .where(User.role == UserRole.MENTEE, User.status == AccountStatus.VERIFIED, ~has_mentor)
         ),
+        mentorships_completed=session.scalar(
+            select(func.count())
+            .select_from(EndRequest)
+            .where(
+                EndRequest.reason == EndReason.GOALS_COMPLETED,
+                EndRequest.status == EndRequestStatus.CONFIRMED,
+            )
+        ),
+        mentorships_failed=session.scalar(
+            select(func.count())
+            .select_from(EndRequest)
+            .where(
+                EndRequest.reason != EndReason.GOALS_COMPLETED,
+                EndRequest.status == EndRequestStatus.CONFIRMED,
+            )
+        )
     )

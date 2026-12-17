@@ -14,6 +14,8 @@ const store = usePlatformStore()
 
 // Counts and charts come from the backend's /admin/overview and /admin/analytics.
 const overview = computed(() => store.db.overview ?? {})
+const completedCount = computed(() => overview.value.mentorships_completed ?? 0)
+const failedCount = computed(() => overview.value.mentorships_failed ?? 0)
 const analytics = computed(() => store.db.analytics)
 const pendingCount = computed(() => overview.value.under_review ?? 0)
 const stalled = computed(() => store.openEscalations('STALLED'))
@@ -28,6 +30,8 @@ const stats = computed(() => {
     { label: 'Total mentors', value: overview.value.mentors ?? 0, icon: 'bi-person-badge', to: '/admin/mentors' },
     { label: 'Total mentees', value: overview.value.mentees ?? 0, icon: 'bi-mortarboard', to: '/admin/mentees' },
     { label: 'Verified users', value: overview.value.verified_users ?? 0, icon: 'bi-patch-check', to: '/admin/mentees' },
+    // { label: 'Mentorships not completed', value: overview.value.mentorships_failed ?? 0, icon: 'bi-patch-check', to: '/admin/mentees' },
+    // { label: 'Mentorships completed', value: overview.value.mentorships_completed ?? 0, icon: 'bi-patch-check', to: '/admin/mentees' },
     { label: 'Unverified users', value: pendingCount.value, icon: 'bi-hourglass-split', to: '/admin/mentees?tab=new', alert: pendingCount.value > 0 },
     { label: 'Escalations', value: open, icon: 'bi-exclamation-triangle', to: '/admin/escalations', alert: open > 0 },
   ]
@@ -85,13 +89,15 @@ const verificationTables = computed(() => [
 
 const detailsFor = ref(null)
 const escalationFor = ref(null)
-const insights = ref(null)
+const insights = ref(JSON.parse(sessionStorage.getItem('admin_insights') || 'null'))
 const insightsBusy = ref(false)
 
 async function loadInsights() {
   insightsBusy.value = true
   try {
-    insights.value = await aiApi.adminInsights()
+    const data = await aiApi.adminInsights()
+    insights.value = data
+    sessionStorage.setItem('admin_insights', JSON.stringify(data))
   } catch (error) {
     store.toast(error.message, 'warning')
   } finally {
@@ -99,7 +105,11 @@ async function loadInsights() {
   }
 }
 
-onMounted(loadInsights)
+onMounted(() => {
+  if (!insights.value) {
+    loadInsights()
+  }
+})
 </script>
 
 <template>
@@ -110,7 +120,8 @@ onMounted(loadInsights)
         <h1 class="h3 text-white mb-1">Welcome, Admin</h1>
         <p class="mb-2">Here's how the IITM BS mentoring programme is doing</p>
         <div class="d-flex flex-wrap gap-2">
-          <span class="hero-chip">{{ pendingCount }} {{ pendingCount === 1 ? 'account' : 'accounts' }} to review</span>
+          <span class="hero-chip">{{ completedCount }} Mentorships completed</span>
+          <span class="hero-chip">{{ failedCount }} Mentorships failed</span>
           <span class="hero-chip">{{ stalled.length }} stalled {{ stalled.length === 1 ? 'request' : 'requests' }}</span>
           <span class="hero-chip">{{ conflicts.length }} {{ conflicts.length === 1 ? 'conflict' : 'conflicts' }}</span>
         </div>
@@ -162,7 +173,7 @@ onMounted(loadInsights)
             <ul class="small mb-0"><li v-for="item in insights.risk_flags" :key="item">{{ item }}</li></ul>
           </div>
         </div>
-        <p v-else class="text-secondary small mb-0">No insight digest is available yet.</p>
+        <p v-else class="text-secondary small mb-0">No insight digest is available yet. Refresh to see the latest insights.</p>
       </section>
 
       <section class="table-card">
