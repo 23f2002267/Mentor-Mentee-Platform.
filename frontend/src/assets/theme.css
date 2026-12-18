@@ -453,4 +453,56 @@ button.chip:hover { border-color: var(--info-ink); }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 0.5; } }
 .modal-backdrop.show { animation: fade-in 0.2s ease-out forwards; }
+
+/* Dark mode: Bootstrap handles native components; these overrides cover custom theme surfaces. */
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --surface-muted: #1d2024;
+  --line: #41454d;
+  --line-strong: #666b75;
+  --bs-body-bg: #121416;
+  --bs-body-color: #e9eaed;
+  --bs-secondary-color: #b8bbc2;
+  --bs-border-color: var(--line);
+  --brand-tint: #442127;
+  --brand-border: #74343e;
+  --info-tint: #263754;
+  --info-ink: #a9c9ff;
+  --success-tint: #183729;
+  --warn-tint: #44391b;
+  --warn-ink: #f1d36d;
+  --danger-ink: #ff9898;
+}
+[data-bs-theme="dark"] body,
+[data-bs-theme="dark"] .app-header,
+[data-bs-theme="dark"] .app-sidebar,
+[data-bs-theme="dark"] .panel,
+[data-bs-theme="dark"] .panel-white,
+[data-bs-theme="dark"] .tile,
+[data-bs-theme="dark"] .stat-tile,
+[data-bs-theme="dark"] .list-row,
+[data-bs-theme="dark"] .table-card,
+[data-bs-theme="dark"] .data-table-wrap,
+[data-bs-theme="dark"] .bell-menu,
+[data-bs-theme="dark"] .modal-content,
+[data-bs-theme="dark"] .dropdown-menu,
+[data-bs-theme="dark"] .hero-card,
+[data-bs-theme="dark"] .chip,
+[data-bs-theme="dark"] .btn-neutral,
+[data-bs-theme="dark"] .sidebar-toggle,
+[data-bs-theme="dark"] .bell-btn,
+[data-bs-theme="dark"] .bg-white { background-color: #1b1e22 !important; color: var(--bs-body-color); }
+[data-bs-theme="dark"] .app-main { background: #121416; }
+[data-bs-theme="dark"] .form-control,
+[data-bs-theme="dark"] .form-select,
+[data-bs-theme="dark"] .multi-select-menu { background-color: #25282d; color: #e9eaed; }
+[data-bs-theme="dark"] .table { --bs-table-bg: #1b1e22; --bs-table-color: #e9eaed; --bs-table-striped-bg: #24272c; --bs-table-hover-bg: #2b2e34; color: #e9eaed; }
+[data-bs-theme="dark"] .table-card .data-table thead th,
+[data-bs-theme="dark"] .data-table thead th { background: var(--surface-muted); color: #c7cad1; }
+[data-bs-theme="dark"] .app-sidebar a,
+[data-bs-theme="dark"] .pill-neutral,
+[data-bs-theme="dark"] .text-secondary { color: #b8bbc2 !important; }
+[data-bs-theme="dark"] .app-sidebar a:hover,
+[data-bs-theme="dark"] .sidebar-toggle:hover,
+[data-bs-theme="dark"] .bell-btn:hover { background: #30343a; }
 .widget-trigger i, .assitant-trigger i { display: inline-block !important; transition: transform 0.3s ease !important;}

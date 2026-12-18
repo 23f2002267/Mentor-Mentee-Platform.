@@ -13,6 +13,11 @@ import App from './App.vue'
 import router from './router'
 import { connectAuthRedirect, usePlatformStore } from './stores/platform'
 
+const savedTheme = localStorage.getItem('mentoring.theme')
+document.documentElement.dataset.bsTheme = savedTheme === 'dark' || savedTheme === 'light'
+  ? savedTheme
+  : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+
 const app = createApp(App).use(createPinia()).use(router)
 connectAuthRedirect(usePlatformStore(), router)
 app.mount('#app')

@@ -8,6 +8,7 @@ import AiAssistantWidget from '@/components/AiAssistantWidget.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { usePlatformStore } from '@/stores/platform'
 
 const store = usePlatformStore()
@@ -75,6 +76,7 @@ async function logout() {
     <header class="app-header">
       <AppBrand :title="isAdmin ? 'Program Administrator Console' : undefined" :to="store.homeRoute()" />
       <div class="ms-auto d-flex align-items-center gap-3 small">
+        <ThemeToggle />
         <StatusPill v-if="!isAdmin && isVerified" status="VERIFIED" />
         <NotificationBell />
         <RouterLink

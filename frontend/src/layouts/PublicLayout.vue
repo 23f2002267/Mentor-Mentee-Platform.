@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppBrand from '@/components/AppBrand.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { usePlatformStore } from '@/stores/platform'
 
 const route = useRoute()
@@ -14,6 +15,7 @@ const showFooter = computed(() => route.meta.footer)
     <header class="app-header">
       <AppBrand />
       <nav class="ms-auto d-flex align-items-center gap-3 small">
+        <ThemeToggle />
         <template v-if="route.name === 'landing'">
           <RouterLink class="text-secondary text-decoration-none d-none d-md-inline" :to="{ hash: '#about' }">About</RouterLink>
           <RouterLink class="text-secondary text-decoration-none d-none d-md-inline" :to="{ hash: '#how-it-works' }">How it works</RouterLink>
