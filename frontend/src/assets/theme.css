@@ -504,5 +504,32 @@ button.chip:hover { border-color: var(--info-ink); }
 [data-bs-theme="dark"] .text-secondary { color: #b8bbc2 !important; }
 [data-bs-theme="dark"] .app-sidebar a:hover,
 [data-bs-theme="dark"] .sidebar-toggle:hover,
-[data-bs-theme="dark"] .bell-btn:hover { background: #30343a; }
-.widget-trigger i, .assitant-trigger i { display: inline-block !important; transition: transform 0.3s ease !important;}
+[data-bs-theme="dark"] .bell-btn:hover { background: #30343a; } .widget-trigger i, .assitant-trigger i { display: inline-block !important; transition: transform 0.3s ease !important;}
+[data-bs-theme="dark"] .assistant-panel { background-color: #1b1e22 !important; border-color: var(--line) !important;}
+[data-bs-theme="dark"] .assistant-log { background-color: #121416 !important;}
+[data-bs-theme="dark"] .assistant-bubble {  background-color: #25282d !important;  border-color: var(--line) !important;  color: var(--bs-body-color) !important;}
+[data-bs-theme="dark"] .assistant-message.user .assistant-bubble { background-color: var(--brand) !important;  color: #fff !important;}
+[data-bs-theme="dark"] .assistant-composer { border-top-color: var(--line) !important;}
+[data-bs-theme="dark"] .assistant-empty,
+[data-bs-theme="dark"] .assistant-busy { color: var(--bs-secondary-color) !important;}
+[data-bs-theme="dark"] .chat-thread,
+[data-bs-theme="dark"] .chat-log { background-color: #121416 !important;}
+[data-bs-theme="dark"] .chat-bubble { background-color: #25282d !important; border-color: var(--line) !important; color: var(--bs-body-color) !important;}
+[data-bs-theme="dark"] .chat-message.mine .chat-bubble { background-color: var(--brand) !important; color: #fff !important;}
+[data-bs-theme="dark"] .chat-day { color: var(--bs-secondary-color) !important;}
+[data-bs-theme="dark"] .chat-composer,[data-bs-theme="dark"] .chat-closed { background-color: #1b1e22 !important; border-top-color: var(--line) !important;}
+[data-bs-theme="dark"] body,     /* Consolidated Landing Page Dark Mode Fixes */
+[data-bs-theme="dark"] .landing-section:not(.section-maroon) { background: var(--bs-body-bg) !important; color: var(--bs-body-color) !important; }
+[data-bs-theme="dark"] .app-header, [data-bs-theme="dark"] .hero, 
+[data-bs-theme="dark"] .match-card, [data-bs-theme="dark"] .topic-card, 
+[data-bs-theme="dark"] .audience-card { background-color: #1b1e22 !important; border: 1px solid var(--line) !important; }
+[data-bs-theme="dark"] .promise-strip, [data-bs-theme="dark"] .topic-icon, 
+[data-bs-theme="dark"] .chip, [data-bs-theme="dark"] .badge:not([class*="pill-"]) { background-color: #25282d !important; }
+[data-bs-theme="dark"] .text-secondary { color: var(--bs-secondary-color) !important; }
+[data-bs-theme="dark"] .check-list li::before { color: var(--success-line) !important; }
+[data-bs-theme="dark"] .topic-icon, [data-bs-theme="dark"] .match-next { color: var(--brand) !important; }
+@media (prefers-color-scheme: dark) { header.chat-header { background-color: #1a1d21 !important; border-bottom: 1px solid #333 !important;}
+  .chat-log { background-color: #121416 !important; }
+  .theirs .chat-bubble { background-color: #2a2d31 !important; color: #eee !important; border-color: #444 !important;}
+    .chat-composer { background-color: #1a1d21 !important; border-top: 1px solid #333 !important; }
+    .chat-closed { background-color: #1a1d21 !important; color: #999 !important; }}
