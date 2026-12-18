@@ -88,8 +88,8 @@ const logFor = ref(null)
           <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
         </div>
         <div class="d-flex gap-2">
-          <a class="btn btn-sm btn-soft-info" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
-          <button type="button" class="btn btn-sm btn-danger" @click="logFor = session">End meeting</button>
+          <!-- <a class="btn btn-sm btn-soft-info" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
+          <button type="button" class="btn btn-sm btn-danger" @click="logFor = session">End meeting</button> -->
         </div>
       </div>
       <p v-if="!upcoming.length" class="panel text-secondary mb-0">No upcoming sessions.</p>

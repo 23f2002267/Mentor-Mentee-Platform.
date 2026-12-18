@@ -47,7 +47,7 @@ const canSend = computed(() => isActive.value && draft.value.trim().length > 0)
 
 const log = ref(null)
 const composer = ref(null)
-const smartReplies = ref([])
+const smartReplies = ref(JSON.parse(sessionStorage.getItem('smart_replies')) || [])
 const smartBusy = ref(false)
 
 function scrollToLatest() {
@@ -79,7 +79,7 @@ watch(
   lastMessageId,
   async (oldId, newId) => {
     if (!newId) {
-      smartReplies.value = []
+      smartReplies.value = JSON.parse(sessionStorage.getItem('smart_replies')) || []
       return
     }
     if (!isMentor.value || !isActive.value) return
@@ -87,6 +87,7 @@ watch(
     try {
       const result = await aiApi.smartReplies(props.conversation.id)
       smartReplies.value = result.replies
+      sessionStorage.setItem('smart_replies', JSON.stringify(result.replies))
     } catch (error) {
       store.toast(error.message, 'warning')
     } finally {
@@ -182,10 +183,11 @@ onMounted(() => {
 .theirs .chat-bubble { background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 0.25rem; }
 .chat-time { margin-top: 0.15rem; font-size: 0.7rem; color: #666; }
 
-.chat-composer { display: flex; align-items: flex-end; gap: 0.6rem; padding: 0.75rem; border-top: 1px solid var(--line); background: #fff; }
-.chat-composer { flex-wrap: wrap; }
-.smart-replies { display: flex; flex-wrap: wrap; gap: .35rem; width: 100%; }
-.chat-composer textarea { resize: none; }
+/* .chat-composer { display: flex; align-items: flex-end; gap: 0.6rem; padding: 0.75rem; border-top: 1px solid var(--line); background: #fff; } */
+.chat-composer { display: flex !important; flex-wrap: wrap !important; align-items: flex-end !important; gap: 8px; padding: 8px;  }
+.smart-replies { flex: 1 1 100% !important; margin-bottom: 8px; }
+.chat-composer textarea { flex: 1 !important; min-width:  200px; }
+.chat-composer button { flex-shrink: 0; }
 .chat-send { width: 3rem; height: 3rem; flex-shrink: 0; }
 .chat-closed { padding: 0.9rem; border-top: 1px solid var(--line); background: var(--surface-muted); color: #555; font-size: 0.88rem; text-align: center; }
 </style>

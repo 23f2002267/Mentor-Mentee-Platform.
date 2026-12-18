@@ -125,6 +125,7 @@ const tooltipStyle = computed(() => {
 </template>
 
 <style scoped>
+svg { width: 100%; height: auto; display: block; flex: 1; }/* Allows SVG to grow within a flex container */
 .chart-fill { display: flex; flex-direction: column; height: 100%; }
 .chart-fill .chart-wrap { flex: 1 1 0; min-height: 200px; }
 .chart-fill svg { position: absolute; inset: 0; height: 100%; }

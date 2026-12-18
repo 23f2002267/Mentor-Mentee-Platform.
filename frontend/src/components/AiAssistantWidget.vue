@@ -3,8 +3,11 @@ import { computed, ref } from 'vue'
 import { aiApi } from '@/api/ai'
 import { usePlatformStore } from '@/stores/platform'
 import { marked } from 'marked'
+import { useRouter } from 'vue-router'
 
 const store = usePlatformStore()
+const router = useRouter()
+const isChatPage = computed(() => router.currentRoute.value.path.endsWith('/chat'))
 const open = ref(false)
 const message = ref('')
 const history = ref([])
@@ -35,7 +38,8 @@ function chooseAction(action) {
 </script>
 
 <template>
-  <div class="assistant-widget">
+  <div class="assistant-widget" :class="{ 'on-chat-page': isChatPage }">
+    <transition name="pop">
     <section v-if="open" class="assistant-panel" role="dialog" aria-label="AI platform assistant">
       <header class="assistant-header">
         <div>
@@ -65,6 +69,7 @@ function chooseAction(action) {
         </button>
       </form>
     </section>
+    </transition>
     <button type="button" class="assistant-trigger" :aria-expanded="open" aria-label="Open AI platform assistant" @click="open = !open">
       <i class="bi" :class="open ? 'bi-chevron-down' : 'bi-stars'" aria-hidden="true"></i>
     </button>
@@ -72,7 +77,8 @@ function chooseAction(action) {
 </template>
 
 <style scoped>
-.assistant-widget { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040; display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; }
+.assistant-widget { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040; display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; transition: 0.3s; }
+.assistant-widget.on-chat-page { bottom: 5.25rem; }
 .assistant-trigger { width: 3.5rem; height: 3.5rem; border: 0; border-radius: 50%; background: var(--brand); color: #fff; font-size: 1.45rem; box-shadow: 0 6px 18px rgba(0,0,0,.28); }
 .assistant-panel { width: 370px; height: min(540px, calc(100vh - 8rem)); display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: .9rem; box-shadow: 0 12px 36px rgba(0,0,0,.26); }
 .assistant-header { display: flex; justify-content: space-between; gap: .75rem; padding: .75rem; background: var(--brand); color: #fff; }
@@ -86,10 +92,10 @@ function chooseAction(action) {
 .assistant-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
 .assistant-busy { color: #666; font-size: .85rem; }
 .assistant-composer { display: flex; gap: .5rem; padding: .75rem; border-top: 1px solid var(--line); }
-.assistant-bubble :deep(p) {  margin-bottom: 0;}
 
 @media (max-width: 575.98px) {
   .assistant-widget { right: .75rem; bottom: .75rem; }
+  .assistant-widget.on-chat-page { bottom: 5.25rem; }
   .assistant-panel { width: calc(100vw - 1.5rem); height: calc(100dvh - 7rem); }
 }
 </style>

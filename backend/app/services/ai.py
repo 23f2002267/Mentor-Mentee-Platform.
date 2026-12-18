@@ -116,8 +116,9 @@ async def draft_request(session: Session, user: User, body: DraftRequestIn) -> D
     data = {
         "mentee": {
             "needs": [need.category.name for need in mentee.needs],
+            "interests": [tag.name for tag in mentee.interests],
             "academic_level": mentee.academic_level.value,
-            "other_description": mentee.other_description,
+            "about": (mentee.about or "").strip(),
         },
         "mentor": {
             "domains": [domain.name for domain in mentor.domains],
@@ -126,7 +127,7 @@ async def draft_request(session: Session, user: User, body: DraftRequestIn) -> D
         },
     }
     result = await generate_structured_json(
-        "Write a concise mentorship request intro and 2-3 specific match reasons. Do not promise outcomes or use contact details. Keep the intro at most 200 characters.",
+        "Write a concise mentorship request intro and 2-3 specific match reasons as a mentee. Do not promise outcomes or use contact details. Keep the intro at most 200 characters.",
         _prompt(data),
         DraftRequestOut,
     )
@@ -181,11 +182,11 @@ async def draft_session_log(session: Session, user: User, session_id: uuid.UUID)
         ],
     }
     result = await generate_structured_json(
-        "Summarize the key discussion points into qualitative mentor notes. Do not add numeric ratings or invented details. Choose POSITIVE, NEEDS_ATTENTION, or PROGRESS.",
+        "Suggest key focus points for mentee based on topic and agenda of current session as mentor. Do not invented details and keep it under 500 characters.",
         _prompt(data),
         SessionLogDraftOut,
     )
-    result.draft_notes = result.draft_notes.strip()[:2000]
+    result.draft_notes = result.draft_notes.strip()[:500]
     return result
 
 async def smart_replies(session: Session, user: User, mentorship_id: uuid.UUID) -> SmartRepliesOut:
@@ -198,7 +199,7 @@ async def smart_replies(session: Session, user: User, mentorship_id: uuid.UUID) 
         for message in messages
     ]
     return await generate_structured_json(
-        "Return exactly 3 short, helpful reply suggestions a mentor can send next. Keep each reply concise and avoid invented promises.",
+        "Return exactly 2 short, helpful reply as an instructor",
         _prompt(data),
         SmartRepliesOut,
     )
@@ -276,13 +277,13 @@ async def recommend_mentors(session: Session, escalation_id: uuid.UUID) -> Mento
     }
     data = {
         "mentee": {
-            "other_description": escalation.mentee.other_description,
             "requested_topic": escalation.requested_topic,
+            "request_message": escalation.message,
         },
         "candidates": list(candidates.values()),
     }
     ranking = await generate_structured_json(
-        "Rank up to 3 mentors semantically for the mentee's other-description and requested topic. Return only mentor IDs from the candidates and explain each match briefly.",
+        "Rank up to 3 mentors semantically for the mentee's request message and requested topic. Return only mentor IDs from the candidates and explain each match briefly.",
         _prompt(data),
         MentorRankingOut,
     )

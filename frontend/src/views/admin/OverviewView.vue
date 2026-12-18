@@ -251,27 +251,34 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-.admin-chart { position: relative; min-width: 0; padding: 0.6rem 0.9rem; }
-.admin-insights { grid-column: 1 / -1; }
-
-/* Tablets: charts on top, then an even two-column grid. */
-@media (min-width: 768px) {
-  .admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-bar { grid-column: 1 / -1; }
+.admin-grid {
+  display: grid;
+  /* Default mobile view: single column */
+  grid-template-columns: 1fr;
+  gap: 20px;
 }
 
-/* Desktop: 12 columns. Large charts on top and three equal tables below, filling the window. */
+/* Common card adjustments for zoom/overflow resilience */
+.admin-chart, .admin-insights, .table-card {
+  min-height: 200px;
+  overflow: auto; /* Allows internal scrolling if zoomed in tight */
+}
+
+/* Desktop Layout (3-row structure) */
 @media (min-width: 992px) {
-  .admin-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .admin-bar { grid-column: span 8; }
-  .admin-pie { grid-column: span 4; }
-  .table-card { grid-column: span 4; }
-}
-@media (min-width: 768px) and (min-height: 620px) {
-  .admin-grid { grid-template-rows: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 992px) and (min-height: 620px) {
-  .admin-grid { grid-template-rows: minmax(0, 11fr) minmax(0, 9fr); }
+  .admin-grid {
+    /* 3 equal columns to facilitate the 2:1 and 1:1:1 distributions */
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Row 1: Chat/Charts */
+  .admin-bar { grid-column: span 2; }
+  .admin-pie { grid-column: span 1; }
+
+  /* Row 2: Insights (Full width) */
+  .admin-insights { grid-column: span 3; }
+
+  /* Row 3: Escalation, Mentee, Mentor */
+  .table-card { grid-column: span 1; }
 }
 </style>

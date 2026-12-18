@@ -105,6 +105,7 @@ const tooltipStyle = computed(() => {
 </template>
 
 <style scoped>
+svg { width: 100%; height: auto; display: block; flex: 1; }/* Allows SVG to grow within a flex container */
 .pie-figure { display: flex; flex-direction: column; height: 100%; }
 .pie-layout { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; gap: 1rem; }
 .pie-wrap { position: relative; flex: 0 0 clamp(110px, 44%, 240px); height: 100%; display: flex; align-items: center; }

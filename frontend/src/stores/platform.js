@@ -408,18 +408,27 @@ export const usePlatformStore = defineStore('platform', () => {
   }
   const deleteDocument = (documentId) => api.delete(`/me/documents/${documentId}`)
 
-  async function openDocument(documentId) {
-    // Open the tab first, so browsers don't block it as a pop-up after the request.
-    const tab = window.open('', '_blank')
-    try {
-      const { url } = await api.get(`/files/documents/${documentId}/link`)
-      if (tab) tab.location.href = url
-      else window.location.href = url
-    } catch (error) {
-      tab?.close()
-      toast(error.message, 'warning')
+async function openDocument(documentId) {
+  const tab = window.open('', '_blank')
+  try {
+    let { url } = await api.get(`/files/documents/${documentId}/link`)
+    
+    // Fix: Ensure the URL points to the correct deployment environment
+    if (url.startsWith('http')) {
+      const path = url.replace(/^https?:\/\/localhost:8000/, '')
+      if (!path.startsWith('http')) {
+        const baseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '')
+        url = `${baseUrl}${path}`
+      }
     }
+
+    if (tab) tab.location.href = url
+    else window.location.href = url
+  } catch (error) {
+    tab?.close()
+    toast(error.message, 'warning')
   }
+}
 
   const approveUser = (userId) => {
     const name = nameOf(userId)

@@ -39,7 +39,7 @@ class SessionLogDraftOut(BaseModel):
     draft_notes: str = Field(min_length=1)
 
 class SmartRepliesOut(BaseModel):
-    replies: list[str] = Field(min_length=3, max_length=3)
+    replies: list[str] = Field(min_length=2, max_length=2)
 
 class CaseBriefOut(BaseModel):
     summary_bullets: list[str] = Field(min_length=3, max_length=3)

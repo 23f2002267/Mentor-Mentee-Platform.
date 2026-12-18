@@ -109,7 +109,11 @@ async function logout() {
         </RouterLink>
       </nav>
       <main class="app-main">
-        <RouterView />
+        <RouterView v-slot="{ Component }">
+          <transition name="slide-fade" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </RouterView>
       </main>
     </div>
     <ChatWidget v-if="showChatWidget" with-assistant />
