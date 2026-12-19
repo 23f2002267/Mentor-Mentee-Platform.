@@ -47,8 +47,23 @@ const canSend = computed(() => isActive.value && draft.value.trim().length > 0)
 
 const log = ref(null)
 const composer = ref(null)
-const smartReplies = ref(JSON.parse(sessionStorage.getItem('smart_replies')) || [])
+const smartKey = computed(() => `smart_replies:${props.conversation.id}`)
+const smartReplies = ref(JSON.parse(sessionStorage.getItem(smartKey.value)) || [])
 const smartBusy = ref(false)
+
+async function loadSmartReplies() {
+  if (!isMentor.value || !isActive.value) return
+  smartBusy.value = true
+  try {
+    const result = await aiApi.smartReplies(props.conversation.id)
+    smartReplies.value = result.replies
+    sessionStorage.setItem(smartKey.value, JSON.stringify(result.replies))
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    smartBusy.value = false
+  }
+}
 
 function scrollToLatest() {
   if (log.value) log.value.scrollTop = log.value.scrollHeight
@@ -75,27 +90,9 @@ watch(
 )
 onBeforeUnmount(() => stopWatching?.())
 
-watch(
-  lastMessageId,
-  async (oldId, newId) => {
-    if (!newId) {
-      smartReplies.value = JSON.parse(sessionStorage.getItem('smart_replies')) || []
-      return
-    }
-    if (!isMentor.value || !isActive.value) return
-    smartBusy.value = true
-    try {
-      const result = await aiApi.smartReplies(props.conversation.id)
-      smartReplies.value = result.replies
-      sessionStorage.setItem('smart_replies', JSON.stringify(result.replies))
-    } catch (error) {
-      store.toast(error.message, 'warning')
-    } finally {
-      smartBusy.value = false
-    }
-  },
-  { immediate: true },
-)
+watch(smartKey, (key) => {
+  smartReplies.value = JSON.parse(sessionStorage.getItem(key)) || []
+})
 
 function onEnter(event) {
   if (!event.isComposing) send()
@@ -141,7 +138,10 @@ onMounted(() => {
     </div>
 
     <form v-if="isActive" class="chat-composer" @submit.prevent="send">
-      <div v-if="isMentor && (smartBusy || smartReplies.length)" class="smart-replies">
+      <div v-if="isMentor" class="smart-replies">
+        <button type="button" class="btn btn-sm btn-neutral" :disabled="smartBusy" @click="loadSmartReplies">
+          {{ smartBusy ? 'Loading...' : 'Smart replies' }}
+        </button>
         <span v-if="smartBusy" class="small text-secondary"><span class="spinner-border spinner-border-sm"></span> Smart replies...</span>
         <button v-for="reply in smartReplies" :key="reply" type="button" class="btn btn-sm btn-soft-info" @click="draft = reply">
           {{ reply }}

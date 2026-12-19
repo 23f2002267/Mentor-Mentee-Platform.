@@ -4,7 +4,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 from app.core.errors import AppError
-from app.models import (Escalation,MenteeProfile,MentorProfile,Mentorship,MentorshipSession,SessionFeedback,SessionLog,User,)
+from app.models import (Escalation,MenteeProfile,MentorProfile,Mentorship,MentorshipSession,SessionFeedback,SessionLog,User,Message,)
 from app.models.common import utcnow
 from app.models.enums import (AccountStatus,EscalationStatus,EscalationType,MentorshipStatus,SessionStatus,)
 from app.schemas.ai import (AgendaIn,AgendaOut,CaseBriefOut,ChatAssistantIn,ChatAssistantOut,DraftRequestIn,DraftRequestOut,InsightsOut,MentorRankingOut,MentorRecommendationOut,MentorRecommendationsOut,SessionLogDraftOut,SessionPrepOut,SmartRepliesOut,)
@@ -136,6 +136,8 @@ async def draft_request(session: Session, user: User, body: DraftRequestIn) -> D
 
 async def session_prep(session: Session, user: User, session_id: uuid.UUID) -> SessionPrepOut:
     item = _own_session(session, session_id, user, "mentee_id")
+    if item.status != SessionStatus.SCHEDULED:
+        raise AppError(409, "SESSION_NOT_SCHEDULED", "Session preparation is available only for scheduled sessions.")
     logs = _recent_logs(session, item.mentorship_id, 2)
     data = {
         "session": {"topic": item.topic, "agenda": item.agenda},
@@ -173,11 +175,26 @@ async def draft_agenda(session: Session, user: User, body: AgendaIn) -> AgendaOu
 
 async def draft_session_log(session: Session, user: User, session_id: uuid.UUID) -> SessionLogDraftOut:
     item = _own_session(session, session_id, user, "mentor_id")
-    messages = chat.messages(session, user, item.mentorship_id, None)[-20:]
+    if item.status != SessionStatus.COMPLETED:
+        raise AppError(409, "SESSION_NOT_COMPLETED", "A session log draft is available only for completed sessions.")
+    previous = session.scalar(
+        select(MentorshipSession)
+        .where(MentorshipSession.mentorship_id == item.mentorship_id, MentorshipSession.scheduled_at < item.scheduled_at)
+        .order_by(MentorshipSession.scheduled_at.desc())
+        .limit(1)
+    )
+    message_query = select(Message).where(
+        Message.mentorship_id == item.mentorship_id,
+        Message.created_at <= item.scheduled_at,
+    )
+    if previous is not None:
+        message_query = message_query.where(Message.created_at >= previous.scheduled_at)
+    messages = list(session.scalars(message_query.order_by(Message.created_at.desc()).limit(20)).all())
+    messages.reverse()
     data = {
         "session": {"topic": item.topic, "agenda": item.agenda},
         "messages": [
-            {"role": "mentor" if message.sender_id == user.id else "mentee", "content": message.text}
+            {"role": "mentor" if message.sender_id == user.id else "mentee", "content": message.body}
             for message in messages
         ],
     }
@@ -242,11 +259,9 @@ async def escalation_brief(session: Session, escalation_id: uuid.UUID) -> CaseBr
 
 async def recommend_mentors(session: Session, escalation_id: uuid.UUID) -> MentorRecommendationsOut:
     escalation = session.get(Escalation, escalation_id)
-    if (
-        escalation is None
-        or escalation.type != EscalationType.STALLED
-        or escalation.status != EscalationStatus.OPEN
-    ):
+    if escalation is None:
+        raise AppError(404, "NOT_FOUND", "Escalation not found.")
+    if escalation.type != EscalationType.STALLED or escalation.status != EscalationStatus.OPEN:
         raise AppError(409, "NOT_STALLED", "This escalation is not an open stalled request.")
 
     mentors = session.scalars(
@@ -283,7 +298,9 @@ async def recommend_mentors(session: Session, escalation_id: uuid.UUID) -> Mento
         "candidates": list(candidates.values()),
     }
     ranking = await generate_structured_json(
-        "Rank up to 3 mentors semantically for the mentee's request message and requested topic. Return only mentor IDs from the candidates and explain each match briefly.",
+        "Rank up to 3 mentors for an administrator reviewing this mentee's request. "
+        "Write the match explanations for the administrator, not the mentee. "
+        "Return only mentor IDs from the candidates.",
         _prompt(data),
         MentorRankingOut,
     )

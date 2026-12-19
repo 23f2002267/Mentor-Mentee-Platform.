@@ -504,7 +504,7 @@ button.chip:hover { border-color: var(--info-ink); }
 [data-bs-theme="dark"] .text-secondary { color: #b8bbc2 !important; }
 [data-bs-theme="dark"] .app-sidebar a:hover,
 [data-bs-theme="dark"] .sidebar-toggle:hover,
-[data-bs-theme="dark"] .bell-btn:hover { background: #30343a; } .widget-trigger i, .assitant-trigger i { display: inline-block !important; transition: transform 0.3s ease !important;}
+[data-bs-theme="dark"] .bell-btn:hover { background: #30343a; } .widget-trigger i, .assistant-trigger i { display: inline-block !important; transition: transform 0.3s ease !important;}
 [data-bs-theme="dark"] .assistant-panel { background-color: #1b1e22 !important; border-color: var(--line) !important;}
 [data-bs-theme="dark"] .assistant-log { background-color: #121416 !important;}
 [data-bs-theme="dark"] .assistant-bubble {  background-color: #25282d !important;  border-color: var(--line) !important;  color: var(--bs-body-color) !important;}
@@ -518,6 +518,32 @@ button.chip:hover { border-color: var(--info-ink); }
 [data-bs-theme="dark"] .chat-message.mine .chat-bubble { background-color: var(--brand) !important; color: #fff !important;}
 [data-bs-theme="dark"] .chat-day { color: var(--bs-secondary-color) !important;}
 [data-bs-theme="dark"] .chat-composer,[data-bs-theme="dark"] .chat-closed { background-color: #1b1e22 !important; border-top-color: var(--line) !important;}
+[data-bs-theme="dark"] {
+  --bs-link-color: #ff8a9a;
+  --bs-link-hover-color: #ffadb7;
+  --success-ink: #7ee2a8;
+}
+[data-bs-theme="dark"] .link-primary,
+[data-bs-theme="dark"] a,
+[data-bs-theme="dark"] .btn-outline-primary { color: #ff8a9a !important; }
+[data-bs-theme="dark"] .btn-outline-primary { border-color: #ff8a9a !important; }
+[data-bs-theme="dark"] .pill-success,
+[data-bs-theme="dark"] .btn-soft-success,
+[data-bs-theme="dark"] .text-success { color: #7ee2a8 !important; }
+[data-bs-theme="dark"] .match-card,
+[data-bs-theme="dark"] .topic-card,
+[data-bs-theme="dark"] .audience-card,
+[data-bs-theme="dark"] .widget-panel,
+[data-bs-theme="dark"] .widget-list-item { background-color: #1b1e22 !important; color: var(--bs-body-color) !important; }
+[data-bs-theme="dark"] .hero-lead,
+[data-bs-theme="dark"] .section-lead,
+[data-bs-theme="dark"] .field-hint,
+[data-bs-theme="dark"] .table-card-empty,
+[data-bs-theme="dark"] .chat-empty,
+[data-bs-theme="dark"] .chat-closed,
+[data-bs-theme="dark"] .chat-time,
+[data-bs-theme="dark"] .widget-empty { color: var(--bs-secondary-color) !important; }
+[data-bs-theme="dark"] .hero { background: #121416 !important; }
 [data-bs-theme="dark"] body,     /* Consolidated Landing Page Dark Mode Fixes */
 [data-bs-theme="dark"] .landing-section:not(.section-maroon) { background: var(--bs-body-bg) !important; color: var(--bs-body-color) !important; }
 [data-bs-theme="dark"] .app-header, [data-bs-theme="dark"] .hero, 

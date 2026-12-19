@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { aiApi } from '@/api/ai'
 import { usePlatformStore } from '@/stores/platform'
 import { marked } from 'marked'
+import DOMPurify from 'isomorphic-dompurify'
 import { useRouter } from 'vue-router'
 
 const store = usePlatformStore()
@@ -14,10 +15,18 @@ const history = ref([])
 const busy = ref(false)
 const canSend = computed(() => message.value.trim().length > 0 && !busy.value)
 
+function closeForChat() { open.value = false }
+function toggleAssistant() {
+  open.value = !open.value
+  if (open.value) window.dispatchEvent(new Event('assistant-open'))
+}
+window.addEventListener('chat-widget-open', closeForChat)
+onBeforeUnmount(() => window.removeEventListener('chat-widget-open', closeForChat))
+
 async function send(text = message.value) {
   const content = text.trim()
   if (!content || busy.value) return
-  const previous = history.value.map((item) => ({ role: item.role, content: item.content }))
+  const previous = history.value.slice(-20).map((item) => ({ role: item.role, content: item.content.slice(0, 2000) }))
   history.value.push({ role: 'user', content })
   message.value = ''
   busy.value = true
@@ -30,6 +39,8 @@ async function send(text = message.value) {
     busy.value = false
   }
 }
+
+const renderMarkdown = (content) => DOMPurify.sanitize(marked.parse(content))
 
 function chooseAction(action) {
   message.value = action
@@ -53,7 +64,7 @@ function chooseAction(action) {
       <div class="assistant-log" aria-live="polite">
         <div v-if="!history.length" class="assistant-empty">Ask a question about this platform.</div>
         <div v-for="(item, index) in history" :key="index" class="assistant-message" :class="item.role">
-          <div class="assistant-bubble" v-html="marked(item.content)"></div>
+          <div class="assistant-bubble" v-html="renderMarkdown(item.content)"></div>
           <div v-if="item.actions?.length" class="assistant-actions">
             <button v-for="action in item.actions" :key="action" type="button" class="btn btn-sm btn-soft-info" @click="chooseAction(action)">
               {{ action }}
@@ -70,7 +81,8 @@ function chooseAction(action) {
       </form>
     </section>
     </transition>
-    <button type="button" class="assistant-trigger" :aria-expanded="open" aria-label="Open AI platform assistant" @click="open = !open">
+    <button type="button" class="assistant-trigger" :aria-expanded="open" aria-label="Open AI platform assistant"
+      @click="toggleAssistant">
       <i class="bi" :class="open ? 'bi-chevron-down' : 'bi-stars'" aria-hidden="true"></i>
     </button>
   </div>

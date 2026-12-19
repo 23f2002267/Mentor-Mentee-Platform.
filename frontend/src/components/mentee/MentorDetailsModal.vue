@@ -30,6 +30,7 @@ const tagsIn = (group) => props.mentor.profile.tags.filter((t) => MentorTags[gro
 
 const busy = ref(false)
 const aiBusy = ref(false)
+const matchReasons = ref([])
 
 async function draftWithAi() {
   if (aiBusy.value) return
@@ -37,6 +38,7 @@ async function draftWithAi() {
   try {
     const result = await aiApi.draftRequest(props.mentor.id)
     message.value = result.draft_message.slice(0, MESSAGE_LIMIT)
+    matchReasons.value = result.match_reasons ?? []
   } catch (error) {
     store.toast(error.message, 'warning')
   } finally {
@@ -97,6 +99,9 @@ async function submit() {
       ></textarea>
       <div class="invalid-feedback">Tell the mentor what you need.</div>
       <div class="field-hint text-end">{{ message.length }} / {{ MESSAGE_LIMIT }}</div>
+      <ul v-if="matchReasons.length" class="small text-secondary mt-2 mb-0">
+        <li v-for="reason in matchReasons" :key="reason">{{ reason }}</li>
+      </ul>
     </form>
     <template #footer>
       <button type="button" class="btn btn-neutral" @click="emit('close')">{{ blockedReason ? 'Close' : 'Cancel' }}</button>

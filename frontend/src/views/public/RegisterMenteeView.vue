@@ -63,7 +63,7 @@ const errors = computed(() => ({
   full_name: form.full_name.trim() ? '' : 'Enter your full name.',
   roll_number: form.roll_number.trim() ? serverErrors.roll_number : 'Enter your roll number.',
   password: form.password.length >= 8 ? '' : 'Use at least 8 characters.',
-  confirm: form.confirm === form.password && form.confirm ? '' : 'Passwords do not match.',
+  confirm: !form.confirm ? 'Confirm your password.' : form.confirm === form.password ? '' : 'Passwords do not match.',
   academic_level: form.academic_level ? '' : 'Select your level.',
   document: form.document ? '' : 'Upload your Student ID card.',
   primary: form.primary ? '' : 'Select a primary category.',

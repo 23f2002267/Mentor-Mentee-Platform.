@@ -39,7 +39,10 @@ function close() {
 
 function toggle() {
   if (open.value) close()
-  else open.value = true
+  else {
+    open.value = true
+    window.dispatchEvent(new Event('chat-widget-open'))
+  }
 }
 
 function expand() {
@@ -54,8 +57,15 @@ function onKeydown(event) {
 watch(() => me.value?.id, () => {
   pickedId.value = null
 })
-onMounted(() => document.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+function closeForAssistant() { open.value = false }
+onMounted(() => {
+  document.addEventListener('keydown', onKeydown)
+  window.addEventListener('assistant-open', closeForAssistant)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('assistant-open', closeForAssistant)
+})
 </script>
 
 <template>

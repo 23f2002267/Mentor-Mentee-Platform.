@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { aiApi } from '@/api/ai'
 import PieChart from '@/components/PieChart.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -105,11 +105,6 @@ async function loadInsights() {
   }
 }
 
-onMounted(() => {
-  if (!insights.value) {
-    loadInsights()
-  }
-})
 </script>
 
 <template>
@@ -120,8 +115,8 @@ onMounted(() => {
         <h1 class="h3 text-white mb-1">Welcome, Admin</h1>
         <p class="mb-2">Here's how the IITM BS mentoring programme is doing</p>
         <div class="d-flex flex-wrap gap-2">
-          <span class="hero-chip">{{ completedCount }} Mentorships completed</span>
-          <span class="hero-chip">{{ failedCount }} Mentorships failed</span>
+          <span class="hero-chip">{{ completedCount }} {{ completedCount === 1 ? 'Mentorship' : 'Mentorships' }} completed</span>
+          <span class="hero-chip">{{ failedCount }} {{ failedCount === 1 ? 'Mentorship' : 'Mentorships' }} failed</span>
           <span class="hero-chip">{{ stalled.length }} stalled {{ stalled.length === 1 ? 'request' : 'requests' }}</span>
           <span class="hero-chip">{{ conflicts.length }} {{ conflicts.length === 1 ? 'conflict' : 'conflicts' }}</span>
         </div>

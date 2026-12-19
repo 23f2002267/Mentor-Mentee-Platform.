@@ -90,7 +90,7 @@ export const usePlatformStore = defineStore('platform', () => {
   const sessionsForMentee = (menteeId) => db.sessions.filter((s) => s.mentee_id === menteeId).sort(sortBySchedule)
   const sessionsForMentor = (mentorId) => db.sessions.filter((s) => s.mentor_id === mentorId).sort(sortBySchedule)
   const upcomingOf = (sessions) => sessions.filter((s) => s.status === 'SCHEDULED')
-  const historyOf = (sessions) => sessions.filter((s) => s.status === 'COMPLETED').reverse()
+  const historyOf = (sessions) => sessions.filter((s) => ['COMPLETED', 'CANCELLED'].includes(s.status)).reverse()
 
   const sessionMentee = (session) => userById(session.mentee_id)
   const sessionMentor = (session) => userById(session.mentor_id)
@@ -253,11 +253,11 @@ export const usePlatformStore = defineStore('platform', () => {
   let loadCounter = 0
 
   /** Reload everything the current user's screens show. Errors other than an expired login are reported once. */
-  async function refresh({ quiet = false } = {}) {
+  async function refresh({ quiet = false, userOverride = null } = {}) {
     if (!getToken()) return
     const run = ++loadCounter
     try {
-      const me = await api.get('/auth/me')
+      const me = userOverride ?? await api.get('/auth/me')
       let data
       if (me.role === 'ADMIN') data = await loadAdmin(me)
       else if (me.status === 'VERIFIED') data = await loadParticipant(me)
@@ -321,7 +321,7 @@ export const usePlatformStore = defineStore('platform', () => {
   async function startSession(tokenOut, remember = false) {
     setToken(tokenOut.access_token, remember)
     Object.assign(db, emptyDb())
-    await refresh()
+    await refresh({ userOverride: tokenOut.user })
     if (!db.currentUserId) db.users = [tokenOut.user]
     db.currentUserId = tokenOut.user.id
     startPolling()

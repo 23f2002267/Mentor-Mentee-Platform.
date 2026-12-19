@@ -16,16 +16,16 @@ const showFooter = computed(() => route.meta.footer)
       <AppBrand />
       <nav class="ms-auto d-flex align-items-center gap-3 small">
         <ThemeToggle />
-        <template v-if="route.name === 'landing'">
+        <template v-if="store.currentUser">
+          <RouterLink class="btn btn-outline-primary btn-sm" :to="store.homeRoute()">Dashboard</RouterLink>
+        </template>
+        <template v-else-if="route.name === 'landing'">
           <RouterLink class="text-secondary text-decoration-none d-none d-md-inline" :to="{ hash: '#about' }">About</RouterLink>
           <RouterLink class="text-secondary text-decoration-none d-none d-md-inline" :to="{ hash: '#how-it-works' }">How it works</RouterLink>
           <RouterLink class="text-secondary text-decoration-none d-none d-md-inline" :to="{ hash: '#faq' }">FAQ</RouterLink>
           <RouterLink class="btn btn-outline-primary btn-sm" to="/login">Log in</RouterLink>
         </template>
         <RouterLink v-else-if="route.name === 'login'" class="text-secondary" to="/help">Help</RouterLink>
-        <template v-else-if="store.currentUser">
-          <RouterLink class="text-secondary" :to="store.homeRoute()">Back to dashboard</RouterLink>
-        </template>
         <template v-else>
           <RouterLink class="text-secondary" to="/help">Help</RouterLink>
           <RouterLink class="text-secondary" to="/login">Log in</RouterLink>

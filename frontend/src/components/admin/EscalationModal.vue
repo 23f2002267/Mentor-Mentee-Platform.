@@ -22,6 +22,13 @@ const aiBrief = ref(null)
 const aiRecommendations = ref([])
 const aiBusy = ref(false)
 onMounted(async () => {
+  const cacheKey = `ai_escalation:${props.escalation.id}`
+  const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null')
+  if (cached) {
+    aiRecommendations.value = cached.recommendations || []
+    aiBrief.value = cached.brief || null
+    return
+  }
   aiBusy.value = true
   try {
     if (isStalled.value) {
@@ -33,11 +40,13 @@ onMounted(async () => {
       try {
         const result = await aiApi.recommendMentors(props.escalation.id)
         aiRecommendations.value = result.recommendations
+        sessionStorage.setItem(cacheKey, JSON.stringify({ recommendations: result.recommendations }))
       } catch (error) {
         store.toast(error.message, 'warning')
       }
     } else {
       aiBrief.value = await aiApi.escalationBrief(props.escalation.id)
+      sessionStorage.setItem(cacheKey, JSON.stringify({ brief: aiBrief.value }))
     }
   } catch (error) {
     store.toast(error.message, 'warning')

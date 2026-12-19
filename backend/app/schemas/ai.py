@@ -17,6 +17,7 @@ class ChatAssistantOut(BaseModel):
     suggested_actions: list[str] = Field(default_factory=list, min_length=1, max_length=5)
 
 class DraftRequestIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     mentor_id: uuid.UUID
 
 class DraftRequestOut(BaseModel):

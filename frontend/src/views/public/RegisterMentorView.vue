@@ -50,7 +50,7 @@ const errors = computed(() => ({
       ? ''
       : `Enter a year between 1959 and ${thisYear}.`,
   password: form.password.length >= 8 ? '' : 'Use at least 8 characters.',
-  confirm: form.confirm && form.confirm === form.password ? '' : 'Passwords do not match.',
+  confirm: !form.confirm ? 'Confirm your password.' : form.confirm === form.password ? '' : 'Passwords do not match.',
   current_role: form.current_role.trim() ? '' : 'Enter your current role or programme.',
   profile_url: /^https?:\/\/\S+\.\S+/.test(form.profile_url.trim()) ? '' : 'Enter a full URL starting with https://',
   domains: chosenDomains.value.length ? '' : 'Select at least one domain.',

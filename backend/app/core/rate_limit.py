@@ -106,3 +106,11 @@ def ai_limit(name: str, count: int, seconds: int):
             raise too_many(wait, "Too many AI requests.")
 
     return Depends(check)
+
+
+def check_ai_limit(name: str, count: int, seconds: int, user: User) -> None:
+    if not get_settings().rate_limit_enabled:
+        return
+    wait = limiter.hit(f"{name}:{user.id}", count, seconds)
+    if wait:
+        raise too_many(wait, "Too many AI requests.")

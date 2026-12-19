@@ -56,12 +56,12 @@ const prepFor = ref(null)
           <span class="dot-sep">{{ store.sessionMentor(session).full_name }}</span>
           <span class="dot-sep">{{ shortDate(session.scheduled_at) }}</span>
           <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
-          <span class="dot-sep">Completed</span>
+          <span class="dot-sep">{{ session.status === 'CANCELLED' ? 'Cancelled' : 'Completed' }}</span>
           <div v-if="session.mentor_log"><strong>Mentor's Note:</strong> {{ session.mentor_log.notes }}</div>
           <div v-if="session.feedback" class="small text-secondary">You said: "{{ session.feedback.comment }}"</div>
         </div>
         <StatusPill v-if="session.feedback" :status="session.feedback.sentiment" />
-        <button v-else-if="new Date(session.scheduled_at) <= new Date()" type="button" class="btn btn-sm btn-soft-warning" @click="feedbackFor = session">Give feedback</button>
+        <button v-if="session.status !== 'CANCELLED' && !session.feedback && new Date(session.scheduled_at) <= new Date()" type="button" class="btn btn-sm btn-soft-warning" @click="feedbackFor = session">Give feedback</button>
         <span v-else class="small text-secondary">Feedback opens after the session</span>
       </div>
       <p v-if="!history.length" class="panel text-secondary mb-0">Your completed sessions will show up here.</p>
