@@ -24,6 +24,11 @@ const aiBusy = ref(false)
 onMounted(async () => {
   const cacheKey = `ai_escalation:${props.escalation.id}`
   const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null')
+  if (isStalled.value) {
+    store.loadAvailableMentors().then(res => {
+      availableMentors.value = res
+    }).catch(err => store.toast(err.message, 'warning'))
+  }
   if (cached) {
     aiRecommendations.value = cached.recommendations || []
     aiBrief.value = cached.brief || null

@@ -25,7 +25,7 @@ class DraftRequestOut(BaseModel):
     match_reasons: list[str] = Field(min_length=2, max_length=3)
 
 class SessionPrepOut(BaseModel):
-    questions: list[str] = Field(min_length=3, max_length=5)
+    questions: list[str] = Field(min_length=2, max_length=4)
     prep_checklist: list[str] = Field(min_length=1, max_length=8)
 
 class AgendaIn(BaseModel):

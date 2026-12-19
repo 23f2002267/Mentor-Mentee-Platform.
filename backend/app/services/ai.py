@@ -175,8 +175,8 @@ async def draft_agenda(session: Session, user: User, body: AgendaIn) -> AgendaOu
 
 async def draft_session_log(session: Session, user: User, session_id: uuid.UUID) -> SessionLogDraftOut:
     item = _own_session(session, session_id, user, "mentor_id")
-    if item.status != SessionStatus.COMPLETED:
-        raise AppError(409, "SESSION_NOT_COMPLETED", "A session log draft is available only for completed sessions.")
+    # if item.status != SessionStatus.COMPLETED:
+    #     raise AppError(409, "SESSION_NOT_COMPLETED", "A session log draft is available only for completed sessions.")
     previous = session.scalar(
         select(MentorshipSession)
         .where(MentorshipSession.mentorship_id == item.mentorship_id, MentorshipSession.scheduled_at < item.scheduled_at)

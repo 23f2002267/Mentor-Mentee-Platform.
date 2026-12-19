@@ -9,9 +9,6 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     proxy: { '/api': { target: apiTarget, changeOrigin: true } },
-    allowedHosts: [
-      'male-pulling-tire-tricks.trycloudflare.com/api'
-    ]
   },
   preview: {
     proxy: { '/api': { target: apiTarget, changeOrigin: true } },
