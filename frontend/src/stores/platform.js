@@ -320,10 +320,13 @@ export const usePlatformStore = defineStore('platform', () => {
 
   async function startSession(tokenOut, remember = false) {
     setToken(tokenOut.access_token, remember)
-    Object.assign(db, emptyDb())
-    await refresh({ userOverride: tokenOut.user })
-    if (!db.currentUserId) db.users = [tokenOut.user]
-    db.currentUserId = tokenOut.user.id
+    Object.assign(db, emptyDb(), {
+      currentUserId: tokenOut.user.id,
+      users: [tokenOut.user],
+    })
+    // Navigation should not wait for every dashboard data request. Tunnel deployments can add
+    // several seconds per hop; load the dashboard behind a spinner while bootstrap continues.
+    void refresh({ quiet: true, userOverride: tokenOut.user })
     startPolling()
   }
 
