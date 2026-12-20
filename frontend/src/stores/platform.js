@@ -28,6 +28,19 @@ function emptyDb() {
   }
 }
 
+async function concurrentTasks(tasks, limit = 2) {
+  const results = new Array(tasks.length)
+  let next = 0
+  async function worker() {
+    while (next < tasks.length) {
+      const index = next++
+      results[index] = await tasks[index]()
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker))
+  return results
+}
+
 // Merge `next` into `previous`, ignoring undefined fields, so a short card never wipes a fuller record.
 function merge(previous, next) {
   const result = { ...(previous ?? {}) }
@@ -150,14 +163,14 @@ export const usePlatformStore = defineStore('platform', () => {
 
   async function loadParticipant(me) {
     const isMentee = me.role === 'MENTEE'
-    const [matches, requests, sessions, endRequests, chats, notifications, directory] = await Promise.all([
-      api.get('/me/mentorships'),
-      api.get('/mentorship-requests'),
-      api.get('/sessions'),
-      api.get('/end-requests'),
-      api.get('/chats'),
-      api.get('/notifications'),
-      isMentee ? api.get('/mentors') : Promise.resolve([]),
+    const [matches, requests, sessions, endRequests, chats, notifications, directory] = await concurrentTasks([
+      () => api.get('/me/mentorships'),
+      () => api.get('/mentorship-requests'),
+      () => api.get('/sessions'),
+      () => api.get('/end-requests'),
+      () => api.get('/chats'),
+      () => api.get('/notifications'),
+      () => isMentee ? api.get('/mentors') : Promise.resolve([]),
     ])
 
     const users = new Map()
@@ -222,13 +235,13 @@ export const usePlatformStore = defineStore('platform', () => {
   }
 
   async function loadAdmin(me) {
-    const [mentorRows, menteeRows, overview, analytics, escalations, notifications] = await Promise.all([
-      api.get('/admin/users', { role: 'MENTOR' }),
-      api.get('/admin/users', { role: 'MENTEE' }),
-      api.get('/admin/overview'),
-      api.get('/admin/analytics'),
-      api.get('/admin/escalations'),
-      api.get('/notifications'),
+    const [mentorRows, menteeRows, overview, analytics, escalations, notifications] = await concurrentTasks([
+      () => api.get('/admin/users', { role: 'MENTOR' }),
+      () => api.get('/admin/users', { role: 'MENTEE' }),
+      () => api.get('/admin/overview'),
+      () => api.get('/admin/analytics'),
+      () => api.get('/admin/escalations'),
+      () => api.get('/notifications'),
     ])
     const users = new Map()
     const put = (user) => user?.id && users.set(user.id, merge(users.get(user.id), user))
