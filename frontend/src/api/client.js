@@ -5,6 +5,7 @@ const configuredBaseUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/
 const BASE_URL = import.meta.env.PROD && /devtunnels\.ms/i.test(configuredBaseUrl)
   ? '/api'
   : configuredBaseUrl
+const PUBLISHABLE_KEY = import.meta.env.VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY
 const TOKEN_KEY = 'mentoring.token'
 
 export class ApiError extends Error {
@@ -89,6 +90,7 @@ function queryString(query) {
 
 export async function request(method, path, { body, query, auth = true } = {}) {
   const headers = { Accept: 'application/json' }
+  if (PUBLISHABLE_KEY) headers.apikey = PUBLISHABLE_KEY
   const token = auth ? getToken() : null
   if (token) headers.Authorization = `Bearer ${token}`
 

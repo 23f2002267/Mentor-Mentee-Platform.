@@ -2,7 +2,7 @@
   "name": "mentor-mentee-platform",
   "deploy": {
     "install": "npm --prefix frontend ci",
-    "build": "npm --prefix frontend run build",
+    "build": "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY=\"$AMPLIFY_BACKEND_PUBLISHABLE_KEY\" npm --prefix frontend run build",
     "output_directory": "frontend/dist"
   },
   "env": {
