@@ -361,11 +361,8 @@ export const usePlatformStore = defineStore('platform', () => {
   }
 
   async function logout() {
-    try {
-      await api.post('/auth/logout')
-    } catch {
-      // The token is forgotten either way.
-    }
+    // Clear locally immediately; a stalled tunnel must not keep the UI on a logout request.
+    void api.post('/auth/logout').catch(() => {})
     endSession()
   }
 
