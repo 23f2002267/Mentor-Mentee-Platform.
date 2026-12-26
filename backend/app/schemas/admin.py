@@ -83,6 +83,8 @@ class OverviewOut(BaseModel):
     open_conflicts: int
     active_mentorships: int
     mentees_without_mentor: int
+    mentorships_failed: int
+    mentorships_completed: int
 
 
 class CapacityPromptIn(BaseModel):

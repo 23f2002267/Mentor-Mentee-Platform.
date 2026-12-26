@@ -48,7 +48,7 @@ def _codes(route: APIRoute, operation: dict) -> dict[int, list[str]]:
         add(403, "ACCOUNT_NOT_VERIFIED")
     if any(name.startswith("require_role.") for name in names):
         add(403, "FORBIDDEN")
-    if any(name.startswith("limit.") for name in names):
+    if any(name.startswith(("limit.", "ai_limit.")) for name in names):
         add(429, "RATE_LIMITED")
     if route.body_field is not None:
         add(413, "REQUEST_TOO_LARGE")

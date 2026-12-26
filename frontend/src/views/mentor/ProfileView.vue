@@ -72,7 +72,7 @@ async function save() {
         <div class="col-md-7">
           <div class="mb-3">
             <label class="form-label" for="m-name">Full name</label>
-            <input id="m-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': attempted && errors.full_name }" />
+            <input maxlength="30" id="m-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': attempted && errors.full_name }" />
             <div class="invalid-feedback">{{ errors.full_name }}</div>
           </div>
           <div class="mb-3">
@@ -83,11 +83,11 @@ async function save() {
           </div>
           <div class="mb-3">
             <label class="form-label" for="m-email">Email</label>
-            <input id="m-email" class="form-control" :value="me.email" readonly />
+            <input maxlength="50" id="m-email" class="form-control" :value="me.email" readonly />
           </div>
           <div>
             <label class="form-label" for="m-years">Experience (years)</label>
-            <input id="m-years" v-model="form.years_experience" type="number" min="0" class="form-control" :class="{ 'is-invalid': attempted && errors.years_experience }" />
+            <input  id="m-years" v-model="form.years_experience" type="number" min="0" max="60" class="form-control" :class="{ 'is-invalid': attempted && errors.years_experience }" />
             <div class="invalid-feedback">{{ errors.years_experience }}</div>
           </div>
         </div>
@@ -100,20 +100,20 @@ async function save() {
       <div class="row g-3 mb-3">
         <div class="col-md-6">
           <label class="form-label" for="m-role">Current role</label>
-          <input id="m-role" v-model="form.current_role" class="form-control" />
+          <input maxlength="30" id="m-role" v-model="form.current_role" class="form-control" />
         </div>
         <div class="col-md-6">
           <label class="form-label" for="m-url">Profile Link</label>
-          <input id="m-url" v-model="form.profile_url" class="form-control" />
+          <input maxlength="150" id="m-url" v-model="form.profile_url" class="form-control" />
         </div>
         <div class="col-md-6">
           <label class="form-label" for="m-availability">Availability</label>
-          <input id="m-availability" v-model="form.availability" class="form-control" />
+          <input maxlength="50" id="m-availability" v-model="form.availability" class="form-control" />
         </div>
       </div>
       <div class="mb-4">
         <label class="form-label" for="m-about">About me</label>
-        <textarea id="m-about" v-model="form.about" rows="3" class="form-control"></textarea>
+        <textarea maxlength="500" id="m-about" v-model="form.about" rows="3" class="form-control"></textarea>
       </div>
       <DocumentsCard class="mb-4" />
     </div>

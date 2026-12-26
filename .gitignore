@@ -4,3 +4,7 @@
 # OS clutter
 .DS_Store
 Thumbs.db
+feature.md
+instruction.md
+openapi_ai.yaml
+demo_accounts.txt

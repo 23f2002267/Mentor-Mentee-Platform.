@@ -1,7 +1,10 @@
 // A small wrapper around fetch for the backend API (backend/README.md).
 // Every error the backend sends has the shape { error: { code, message, details } }.
 
-const BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
+const configuredBaseUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
+const BASE_URL = import.meta.env.PROD && /devtunnels\.ms/i.test(configuredBaseUrl)
+  ? '/api'
+  : configuredBaseUrl
 const TOKEN_KEY = 'mentoring.token'
 
 export class ApiError extends Error {

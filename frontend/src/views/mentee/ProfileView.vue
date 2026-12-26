@@ -64,7 +64,7 @@ async function save() {
         <div class="col-md-7">
           <div class="mb-3">
             <label class="form-label" for="p-name">Full name</label>
-            <input id="p-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': attempted && errors.full_name }" />
+            <input maxlength="30" id="p-name" v-model="form.full_name" class="form-control" :class="{ 'is-invalid': attempted && errors.full_name }" />
             <div class="invalid-feedback">{{ errors.full_name }}</div>
           </div>
           <div class="mb-3">
@@ -75,7 +75,7 @@ async function save() {
           </div>
           <div class="mb-3">
             <label class="form-label" for="p-email">Institute email (locked)</label>
-            <input id="p-email" class="form-control" :value="me.email" readonly />
+            <input maxlength="50" id="p-email" class="form-control" :value="me.email" readonly />
           </div>
         </div>
       </div>
@@ -86,7 +86,7 @@ async function save() {
       </div>
       <div class="mb-4">
         <label class="form-label" for="p-about">About me</label>
-        <textarea id="p-about" v-model="form.about" rows="3" class="form-control"></textarea>
+        <textarea maxlength="500" id="p-about" v-model="form.about" rows="3" class="form-control"></textarea>
       </div>
       <DocumentsCard class="mb-4" />
     </div>

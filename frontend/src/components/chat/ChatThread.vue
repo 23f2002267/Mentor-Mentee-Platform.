@@ -7,6 +7,7 @@ const drafts = reactive({})
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { aiApi } from '@/api/ai'
 import { usePlatformStore } from '@/stores/platform'
 import { clockTime, dayLabel, firstName } from '@/utils/format'
 
@@ -21,6 +22,8 @@ const store = usePlatformStore()
 const me = computed(() => store.currentUser)
 const other = computed(() => store.chatPartner(props.conversation, me.value.id))
 const isActive = computed(() => props.conversation.status === 'ACTIVE')
+const isMentor = computed(() => me.value.role === 'MENTOR')
+const lastMessageId = computed(() => messages.value.at(-1)?.id)
 
 const messages = computed(() => store.messagesFor(props.conversation.id))
 const days = computed(() => {
@@ -44,6 +47,23 @@ const canSend = computed(() => isActive.value && draft.value.trim().length > 0)
 
 const log = ref(null)
 const composer = ref(null)
+const smartKey = computed(() => `smart_replies:${props.conversation.id}`)
+const smartReplies = ref(JSON.parse(sessionStorage.getItem(smartKey.value)) || [])
+const smartBusy = ref(false)
+
+async function loadSmartReplies() {
+  if (!isMentor.value || !isActive.value) return
+  smartBusy.value = true
+  try {
+    const result = await aiApi.smartReplies(props.conversation.id)
+    smartReplies.value = result.replies
+    sessionStorage.setItem(smartKey.value, JSON.stringify(result.replies))
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    smartBusy.value = false
+  }
+}
 
 function scrollToLatest() {
   if (log.value) log.value.scrollTop = log.value.scrollHeight
@@ -69,6 +89,10 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => stopWatching?.())
+
+watch(smartKey, (key) => {
+  smartReplies.value = JSON.parse(sessionStorage.getItem(key)) || []
+})
 
 function onEnter(event) {
   if (!event.isComposing) send()
@@ -114,6 +138,15 @@ onMounted(() => {
     </div>
 
     <form v-if="isActive" class="chat-composer" @submit.prevent="send">
+      <div v-if="isMentor" class="smart-replies">
+        <button type="button" class="btn btn-sm btn-neutral" :disabled="smartBusy" @click="loadSmartReplies">
+          {{ smartBusy ? 'Loading...' : 'Smart replies' }}
+        </button>
+        <span v-if="smartBusy" class="small text-secondary"><span class="spinner-border spinner-border-sm"></span> Smart replies...</span>
+        <button v-for="reply in smartReplies" :key="reply" type="button" class="btn btn-sm btn-soft-info" @click="draft = reply">
+          {{ reply }}
+        </button>
+      </div>
       <textarea
         ref="composer"
         v-model="draft"
@@ -150,8 +183,11 @@ onMounted(() => {
 .theirs .chat-bubble { background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 0.25rem; }
 .chat-time { margin-top: 0.15rem; font-size: 0.7rem; color: #666; }
 
-.chat-composer { display: flex; align-items: flex-end; gap: 0.6rem; padding: 0.75rem; border-top: 1px solid var(--line); background: #fff; }
-.chat-composer textarea { resize: none; }
+/* .chat-composer { display: flex; align-items: flex-end; gap: 0.6rem; padding: 0.75rem; border-top: 1px solid var(--line); background: #fff; } */
+.chat-composer { display: flex !important; flex-wrap: wrap !important; align-items: flex-end !important; gap: 8px; padding: 8px;  }
+.smart-replies { flex: 1 1 100% !important; margin-bottom: 8px; }
+.chat-composer textarea { flex: 1 !important; min-width:  200px; }
+.chat-composer button { flex-shrink: 0; }
 .chat-send { width: 3rem; height: 3rem; flex-shrink: 0; }
 .chat-closed { padding: 0.9rem; border-top: 1px solid var(--line); background: var(--surface-muted); color: #555; font-size: 0.88rem; text-align: center; }
 </style>

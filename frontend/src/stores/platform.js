@@ -28,6 +28,19 @@ function emptyDb() {
   }
 }
 
+async function concurrentTasks(tasks, limit = 2) {
+  const results = new Array(tasks.length)
+  let next = 0
+  async function worker() {
+    while (next < tasks.length) {
+      const index = next++
+      results[index] = await tasks[index]()
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker))
+  return results
+}
+
 // Merge `next` into `previous`, ignoring undefined fields, so a short card never wipes a fuller record.
 function merge(previous, next) {
   const result = { ...(previous ?? {}) }
@@ -47,7 +60,7 @@ export const usePlatformStore = defineStore('platform', () => {
   const db = reactive(emptyDb())
   const toasts = ref([])
   const ready = ref(false)
-
+  
   function toast(text, variant = 'success') {
     const id = uid('toast')
     toasts.value.push({ id, text, variant })
@@ -90,7 +103,7 @@ export const usePlatformStore = defineStore('platform', () => {
   const sessionsForMentee = (menteeId) => db.sessions.filter((s) => s.mentee_id === menteeId).sort(sortBySchedule)
   const sessionsForMentor = (mentorId) => db.sessions.filter((s) => s.mentor_id === mentorId).sort(sortBySchedule)
   const upcomingOf = (sessions) => sessions.filter((s) => s.status === 'SCHEDULED')
-  const historyOf = (sessions) => sessions.filter((s) => s.status === 'COMPLETED').reverse()
+  const historyOf = (sessions) => sessions.filter((s) => ['COMPLETED', 'CANCELLED'].includes(s.status)).reverse()
 
   const sessionMentee = (session) => userById(session.mentee_id)
   const sessionMentor = (session) => userById(session.mentor_id)
@@ -150,14 +163,14 @@ export const usePlatformStore = defineStore('platform', () => {
 
   async function loadParticipant(me) {
     const isMentee = me.role === 'MENTEE'
-    const [matches, requests, sessions, endRequests, chats, notifications, directory] = await Promise.all([
-      api.get('/me/mentorships'),
-      api.get('/mentorship-requests'),
-      api.get('/sessions'),
-      api.get('/end-requests'),
-      api.get('/chats'),
-      api.get('/notifications'),
-      isMentee ? api.get('/mentors') : Promise.resolve([]),
+    const [matches, requests, sessions, endRequests, chats, notifications, directory] = await concurrentTasks([
+      () => api.get('/me/mentorships'),
+      () => api.get('/mentorship-requests'),
+      () => api.get('/sessions'),
+      () => api.get('/end-requests'),
+      () => api.get('/chats'),
+      () => api.get('/notifications'),
+      () => isMentee ? api.get('/mentors') : Promise.resolve([]),
     ])
 
     const users = new Map()
@@ -222,13 +235,13 @@ export const usePlatformStore = defineStore('platform', () => {
   }
 
   async function loadAdmin(me) {
-    const [mentorRows, menteeRows, overview, analytics, escalations, notifications] = await Promise.all([
-      api.get('/admin/users', { role: 'MENTOR' }),
-      api.get('/admin/users', { role: 'MENTEE' }),
-      api.get('/admin/overview'),
-      api.get('/admin/analytics'),
-      api.get('/admin/escalations'),
-      api.get('/notifications'),
+    const [mentorRows, menteeRows, overview, analytics, escalations, notifications] = await concurrentTasks([
+      () => api.get('/admin/users', { role: 'MENTOR' }),
+      () => api.get('/admin/users', { role: 'MENTEE' }),
+      () => api.get('/admin/overview'),
+      () => api.get('/admin/analytics'),
+      () => api.get('/admin/escalations'),
+      () => api.get('/notifications'),
     ])
     const users = new Map()
     const put = (user) => user?.id && users.set(user.id, merge(users.get(user.id), user))
@@ -253,11 +266,11 @@ export const usePlatformStore = defineStore('platform', () => {
   let loadCounter = 0
 
   /** Reload everything the current user's screens show. Errors other than an expired login are reported once. */
-  async function refresh({ quiet = false } = {}) {
+  async function refresh({ quiet = false, userOverride = null } = {}) {
     if (!getToken()) return
     const run = ++loadCounter
     try {
-      const me = await api.get('/auth/me')
+      const me = userOverride ?? await api.get('/auth/me')
       let data
       if (me.role === 'ADMIN') data = await loadAdmin(me)
       else if (me.status === 'VERIFIED') data = await loadParticipant(me)
@@ -320,10 +333,13 @@ export const usePlatformStore = defineStore('platform', () => {
 
   async function startSession(tokenOut, remember = false) {
     setToken(tokenOut.access_token, remember)
-    Object.assign(db, emptyDb())
-    await refresh()
-    if (!db.currentUserId) db.users = [tokenOut.user]
-    db.currentUserId = tokenOut.user.id
+    Object.assign(db, emptyDb(), {
+      currentUserId: tokenOut.user.id,
+      users: [tokenOut.user],
+    })
+    // Navigation should not wait for every dashboard data request. Tunnel deployments can add
+    // several seconds per hop; load the dashboard behind a spinner while bootstrap continues.
+    void refresh({ quiet: true, userOverride: tokenOut.user })
     startPolling()
   }
 
@@ -408,18 +424,27 @@ export const usePlatformStore = defineStore('platform', () => {
   }
   const deleteDocument = (documentId) => api.delete(`/me/documents/${documentId}`)
 
-  async function openDocument(documentId) {
-    // Open the tab first, so browsers don't block it as a pop-up after the request.
-    const tab = window.open('', '_blank')
-    try {
-      const { url } = await api.get(`/files/documents/${documentId}/link`)
-      if (tab) tab.location.href = url
-      else window.location.href = url
-    } catch (error) {
-      tab?.close()
-      toast(error.message, 'warning')
+async function openDocument(documentId) {
+  const tab = window.open('', '_blank')
+  try {
+    let { url } = await api.get(`/files/documents/${documentId}/link`)
+    
+    // Fix: Ensure the URL points to the correct deployment environment
+    if (url.startsWith('http')) {
+      const path = url.replace(/^https?:\/\/localhost:8000/, '')
+      if (!path.startsWith('http')) {
+        const baseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '')
+        url = `${baseUrl}${path}`
+      }
     }
+
+    if (tab) tab.location.href = url
+    else window.location.href = url
+  } catch (error) {
+    tab?.close()
+    toast(error.message, 'warning')
   }
+}
 
   const approveUser = (userId) => {
     const name = nameOf(userId)

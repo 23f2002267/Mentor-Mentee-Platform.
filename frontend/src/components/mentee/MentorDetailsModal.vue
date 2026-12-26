@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import { aiApi } from '@/api/ai'
 import { MESSAGE_LIMIT, MentorTags } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
 
@@ -28,6 +29,23 @@ const blockedReason = computed(() => {
 const tagsIn = (group) => props.mentor.profile.tags.filter((t) => MentorTags[group].includes(t)).join(', ') || 'none'
 
 const busy = ref(false)
+const aiBusy = ref(false)
+const matchReasons = ref([])
+
+async function draftWithAi() {
+  if (aiBusy.value) return
+  aiBusy.value = true
+  try {
+    const result = await aiApi.draftRequest(props.mentor.id)
+    message.value = result.draft_message.slice(0, MESSAGE_LIMIT)
+    matchReasons.value = result.match_reasons ?? []
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    aiBusy.value = false
+  }
+}
+
 async function submit() {
   attempted.value = true
   if (blockedReason.value || !message.value.trim() || busy.value) return
@@ -62,7 +80,14 @@ async function submit() {
     </div>
     <div v-if="blockedReason" class="notice notice-info small">{{ blockedReason }}</div>
     <form v-else id="request-form" novalidate @submit.prevent="submit">
-      <label class="form-label" for="request-message">Message (max {{ MESSAGE_LIMIT }} characters)</label>
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <label class="form-label" for="request-message">Message (max {{ MESSAGE_LIMIT }} characters)</label>
+        <button type="button" class="btn btn-sm btn-soft-info" :disabled="aiBusy" @click="draftWithAi">
+          <span v-if="aiBusy" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          <i v-else class="bi bi-stars" aria-hidden="true"></i>
+          Draft with AI
+        </button>
+      </div>
       <textarea
         id="request-message"
         v-model="message"
@@ -74,6 +99,9 @@ async function submit() {
       ></textarea>
       <div class="invalid-feedback">Tell the mentor what you need.</div>
       <div class="field-hint text-end">{{ message.length }} / {{ MESSAGE_LIMIT }}</div>
+      <ul v-if="matchReasons.length" class="small text-secondary mt-2 mb-0">
+        <li v-for="reason in matchReasons" :key="reason">{{ reason }}</li>
+      </ul>
     </form>
     <template #footer>
       <button type="button" class="btn btn-neutral" @click="emit('close')">{{ blockedReason ? 'Close' : 'Cancel' }}</button>

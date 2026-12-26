@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     # Redis, for the Celery worker that runs the scheduled jobs (app/worker.py). The API itself doesn't need it.
     redis_url: str = "redis://localhost:6379/0"
 
+    # AI Pipe uses the OpenAI-compatible chat completion API.
+    aipipe_token: str = ""
+    aipipe_base_url: str = "https://aipipe.org/openai/v1"
+    aipipe_model: str = "gpt-5.4-nano"
+    ai_timeout_seconds: float = 15
+
     # Signs login tokens and file download links. Must be a long random value in production.
     secret_key: str = DEV_SECRET_KEY
     access_token_hours: int = 12

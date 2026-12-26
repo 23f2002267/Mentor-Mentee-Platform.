@@ -143,10 +143,11 @@ const proofHref = (proof) => (proof.startsWith('http') ? proof : `https://${proo
             <div v-if="user.profile.other_description">Requirement: {{ user.profile.other_description }}</div>
           </div>
           <div class="form-label">Verification document</div>
-          <div class="d-flex align-items-center gap-3 mb-3">
+          <div v-if="user.profile.document" class="d-flex align-items-center gap-3 mb-3">
             <button type="button" class="btn btn-neutral btn-sm fw-normal flex-grow-1 text-truncate" style="min-width: 0" :title="user.profile.document" @click="previewFile(user.profile.document)">{{ user.profile.document }}</button>
             <a href="#" class="small" @click.prevent="previewFile(user.profile.document)">View file</a>
           </div>
+          <div v-else class="text-secondary small mb-3">No document uploaded</div>
         </template>
 
         <div v-if="isRestricted && user.review_feedback" class="notice notice-danger small mb-3">

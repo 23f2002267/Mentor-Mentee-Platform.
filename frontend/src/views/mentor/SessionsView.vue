@@ -7,7 +7,27 @@ import CreateSessionModal from '@/components/mentor/CreateSessionModal.vue'
 import MentorLogModal from '@/components/mentor/MentorLogModal.vue'
 import { usePlatformStore } from '@/stores/platform'
 import { dateTimeRange, duration, shortDate } from '@/utils/format'
+import { onMounted, onUnmounted } from 'vue'
 
+let autoLogTimer = null
+
+onMounted(() => {
+  autoLogTimer = setInterval(() => {
+    const now = Date.now()
+    const expired = upcoming.value.find(s => {
+      const endTime = new Date(s.scheduled_at).getTime() + (s.duration_mins * 60000)
+      return now > endTime
+    })
+    
+    if (expired && !logFor.value) {
+      logFor.value = expired
+      // Optionally trigger the store action directly if you want it silent
+      // store.logSession(expired.id, { notes: 'Auto-logged' })
+    }
+  }, 30000) // Check every 30 seconds
+})
+
+onUnmounted(() => clearInterval(autoLogTimer))
 const store = usePlatformStore()
 const route = useRoute()
 const router = useRouter()
@@ -58,7 +78,7 @@ const logFor = ref(null)
     <div v-if="tab === 'upcoming'" role="tabpanel" class="fit-fill stack has-chat-button">
       <SessionBanner v-if="upcoming[0]" :session="upcoming[0]" :counterpart="store.sessionMentee(upcoming[0])">
         <a class="btn btn-sm btn-light" :href="upcoming[0].meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
-        <button type="button" class="btn btn-sm btn-light" @click="logFor = upcoming[0]">Log meeting</button>
+        <button type="button" class="btn btn-sm btn-danger" @click="logFor = upcoming[0]">End meeting</button>
       </SessionBanner>
       <div v-for="session in upcoming.slice(1)" :key="session.id" class="list-row">
         <div>
@@ -68,8 +88,8 @@ const logFor = ref(null)
           <span class="dot-sep">{{ duration(session.duration_mins) }}</span>
         </div>
         <div class="d-flex gap-2">
-          <a class="btn btn-sm btn-soft-info" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
-          <button type="button" class="btn btn-sm btn-neutral" @click="logFor = session">Log meeting</button>
+          <!-- <a class="btn btn-sm btn-soft-info" :href="session.meeting_link" target="_blank" rel="noopener noreferrer">Join</a>
+          <button type="button" class="btn btn-sm btn-danger" @click="logFor = session">End meeting</button> -->
         </div>
       </div>
       <p v-if="!upcoming.length" class="panel text-secondary mb-0">No upcoming sessions.</p>

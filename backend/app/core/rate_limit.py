@@ -17,11 +17,13 @@ is the user's address rather than the proxy's.
 import threading
 import time
 from collections import deque
+from typing import Annotated
 
 from fastapi import Depends, Request
 
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.models import User
 
 
 class RateLimiter:
@@ -89,3 +91,26 @@ def limit(name: str, count: int, seconds: int):
             raise too_many(wait)
 
     return Depends(check)
+
+
+def ai_limit(name: str, count: int, seconds: int):
+    """A route dependency allowing `count` AI requests per `seconds` for one account."""
+    # Imported lazily because app.api.deps imports this module through app.services.accounts.
+    from app.api.deps import get_current_user
+
+    def check(user: Annotated[User, Depends(get_current_user)]) -> None:
+        if not get_settings().rate_limit_enabled:
+            return
+        wait = limiter.hit(f"{name}:{user.id}", count, seconds)
+        if wait:
+            raise too_many(wait, "Too many AI requests.")
+
+    return Depends(check)
+
+
+def check_ai_limit(name: str, count: int, seconds: int, user: User) -> None:
+    if not get_settings().rate_limit_enabled:
+        return
+    wait = limiter.hit(f"{name}:{user.id}", count, seconds)
+    if wait:
+        raise too_many(wait, "Too many AI requests.")

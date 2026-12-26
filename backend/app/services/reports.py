@@ -113,6 +113,8 @@ def build_csv(session: Session, period_start: date, period_end: date) -> str:
     writer = csv.writer(out)
     writer.writerow([f"Compliance report, {period_start.isoformat()} to {period_end.isoformat()} (India time)"])
     writer.writerow(COLUMNS)
+    if not mentorships:
+        writer.writerow(["No mentorships were active or ended during this period."])
     for m in mentorships:
         held = [s for s in m.sessions if start <= s.scheduled_at < end and s.status != SessionStatus.CANCELLED]
         completed = [s for s in held if s.status == SessionStatus.COMPLETED]

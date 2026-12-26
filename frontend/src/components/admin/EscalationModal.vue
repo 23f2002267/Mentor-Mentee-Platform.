@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import ReasonModal from '@/components/ReasonModal.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import { aiApi } from '@/api/ai'
 import { usePlatformStore } from '@/stores/platform'
 import { levelLabel } from '@/utils/profile'
 
@@ -17,12 +18,45 @@ const mentor = computed(() => (props.escalation.mentor_name ? { full_name: props
 
 // Verified mentors with a free slot, to pick from when assigning.
 const availableMentors = ref([])
+const aiBrief = ref(null)
+const aiRecommendations = ref([])
+const aiBusy = ref(false)
 onMounted(async () => {
-  if (!isStalled.value) return
+  const cacheKey = `ai_escalation:${props.escalation.id}`
+  const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null')
+  if (isStalled.value) {
+    store.loadAvailableMentors().then(res => {
+      availableMentors.value = res
+    }).catch(err => store.toast(err.message, 'warning'))
+  }
+  if (cached) {
+    aiRecommendations.value = cached.recommendations || []
+    aiBrief.value = cached.brief || null
+    return
+  }
+  aiBusy.value = true
   try {
-    availableMentors.value = await store.loadAvailableMentors()
+    if (isStalled.value) {
+      try {
+        availableMentors.value = await store.loadAvailableMentors()
+      } catch (error) {
+        store.toast(error.message, 'warning')
+      }
+      try {
+        const result = await aiApi.recommendMentors(props.escalation.id)
+        aiRecommendations.value = result.recommendations
+        sessionStorage.setItem(cacheKey, JSON.stringify({ recommendations: result.recommendations }))
+      } catch (error) {
+        store.toast(error.message, 'warning')
+      }
+    } else {
+      aiBrief.value = await aiApi.escalationBrief(props.escalation.id)
+      sessionStorage.setItem(cacheKey, JSON.stringify({ brief: aiBrief.value }))
+    }
   } catch (error) {
     store.toast(error.message, 'warning')
+  } finally {
+    aiBusy.value = false
   }
 })
 
@@ -74,8 +108,24 @@ async function onReject(payload) {
       </div>
       <div class="panel mb-3">
         <div class="panel-title">Request message</div>
+        <div>Topic: {{ escalation.requested_topic }}</div>
         <div>"{{ escalation.message }}"</div>
-        <div>Why unassigned: {{ escalation.reason }}</div>
+      </div>
+      <div v-if="aiBusy" class="panel mb-3 text-secondary">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Finding AI recommendations...
+      </div>
+      <div v-else-if="aiRecommendations.length" class="panel mb-3">
+        <div class="panel-title">AI recommended mentors</div>
+        <button
+          v-for="recommendation in aiRecommendations"
+          :key="recommendation.mentor_id"
+          type="button"
+          class="btn btn-soft-info w-100 text-start mb-2"
+          @click="mentorId = recommendation.mentor_id"
+        >
+          <strong>{{ recommendation.full_name }}</strong><br />
+          <span class="small">{{ recommendation.match_reason }}</span>
+        </button>
       </div>
       <label class="form-label" for="assign-mentor">Assign a mentor manually</label>
       <select id="assign-mentor" v-model="mentorId" class="form-select" :class="{ 'is-invalid': attempted && !mentorId }">
@@ -94,6 +144,14 @@ async function onReject(payload) {
         <div class="panel-title">Feedback message</div>
         <div>"{{ escalation.message }}"</div>
         <div>Wants: {{ escalation.wants }}</div>
+      </div>
+      <div v-if="aiBusy" class="panel mt-3 text-secondary">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Building AI case brief...
+      </div>
+      <div v-else-if="aiBrief" class="panel mt-3">
+        <div class="panel-title">AI case brief · {{ aiBrief.recommended_action }}</div>
+        <ul class="mb-2"><li v-for="bullet in aiBrief.summary_bullets" :key="bullet">{{ bullet }}</li></ul>
+        <div class="small">{{ aiBrief.rationale }}</div>
       </div>
     </template>
 

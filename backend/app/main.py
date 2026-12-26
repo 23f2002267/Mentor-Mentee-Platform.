@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.openapi import install_error_docs
-from app.api.routes import admin, auth, chat, end_requests, files, health, me, mentors, notifications, requests, sessions
+from app.api.routes import admin, ai, auth, chat, end_requests, files, health, me, mentors, notifications, requests, sessions
 from app.core.config import BACKEND_DIR, check_production_settings, get_settings
 from app.core.errors import CatchUnexpectedErrors, register_error_handlers
 from app.core.request_limits import RequestSizeLimitMiddleware
@@ -32,6 +32,7 @@ ROUTERS = [
     chat.router,
     notifications.router,
     admin.router,
+    ai.router,
 ]
 
 
@@ -80,6 +81,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
+        allow_origin_regex=r"https://.*\.vercel\.app",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

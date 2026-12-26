@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import AppBrand from '@/components/AppBrand.vue'
 import ChangePasswordModal from '@/components/ChangePasswordModal.vue'
 import ChatWidget from '@/components/chat/ChatWidget.vue'
+import AiAssistantWidget from '@/components/AiAssistantWidget.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { usePlatformStore } from '@/stores/platform'
 
 const store = usePlatformStore()
@@ -74,6 +76,7 @@ async function logout() {
     <header class="app-header">
       <AppBrand :title="isAdmin ? 'Program Administrator Console' : undefined" :to="store.homeRoute()" />
       <div class="ms-auto d-flex align-items-center gap-3 small">
+        <ThemeToggle />
         <StatusPill v-if="!isAdmin && isVerified" status="VERIFIED" />
         <NotificationBell />
         <RouterLink
@@ -108,10 +111,15 @@ async function logout() {
         </RouterLink>
       </nav>
       <main class="app-main">
-        <RouterView />
+        <RouterView v-slot="{ Component }">
+          <transition name="slide-fade" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </RouterView>
       </main>
     </div>
-    <ChatWidget v-if="showChatWidget" />
+    <ChatWidget v-if="showChatWidget" with-assistant />
+    <AiAssistantWidget />
     <ChangePasswordModal v-if="showPasswordPrompt" temporary @close="passwordPromptDismissed = true" />
   </div>
 </template>

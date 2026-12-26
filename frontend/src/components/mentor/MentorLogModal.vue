@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
+import { aiApi } from '@/api/ai'
 import { MentorLogCategory } from '@/constants/enums'
 import { usePlatformStore } from '@/stores/platform'
 
@@ -20,6 +21,22 @@ const notes = ref('')
 const attempted = ref(false)
 
 const busy = ref(false)
+const aiBusy = ref(false)
+
+async function draftFromChat() {
+  if (aiBusy.value) return
+  aiBusy.value = true
+  try {
+    const result = await aiApi.draftSessionLog(props.session.id)
+    category.value = result.suggested_category
+    notes.value = result.draft_notes.slice(0, 2000)
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    aiBusy.value = false
+  }
+}
+
 async function submit() {
   attempted.value = true
   if (!category.value || !notes.value.trim() || busy.value) return
@@ -37,9 +54,9 @@ async function submit() {
       <div class="mb-3">
         <div class="form-label">Meeting counter</div>
         <div class="d-flex align-items-center gap-2">
-          <button type="button" class="btn btn-neutral" aria-label="Previous meeting number" :disabled="meeting <= 1" @click="meeting -= 1"><i class="bi bi-dash" aria-hidden="true"></i></button>
+          <!-- <button type="button" class="btn btn-neutral" aria-label="Previous meeting number" :disabled="meeting <= 1" @click="meeting -= 1"><i class="bi bi-dash" aria-hidden="true"></i></button> -->
           <span class="btn btn-soft-danger pe-none px-4" aria-live="polite">Session #{{ meeting }}</span>
-          <button type="button" class="btn btn-neutral" aria-label="Next meeting number" @click="meeting += 1"><i class="bi bi-plus" aria-hidden="true"></i></button>
+          <!-- <button type="button" class="btn btn-neutral" aria-label="Next meeting number" @click="meeting += 1"><i class="bi bi-plus" aria-hidden="true"></i></button> -->
         </div>
       </div>
       <fieldset class="mb-3">
@@ -53,13 +70,20 @@ async function submit() {
         <div v-if="attempted && !category" class="text-danger small">Choose a category.</div>
       </fieldset>
       <div class="mb-3">
-        <label class="form-label" for="log-notes">Qualitative notes</label>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <label class="form-label" for="log-notes">Qualitative notes</label>
+          <button type="button" class="btn btn-sm btn-soft-info" :disabled="aiBusy" @click="draftFromChat">
+            <span v-if="aiBusy" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <i v-else class="bi bi-stars" aria-hidden="true"></i>
+            Draft from chat
+          </button>
+        </div>
         <textarea id="log-notes" v-model="notes" rows="4" class="form-control" :class="{ 'is-invalid': attempted && !notes.trim() }" placeholder="Document discussion points and progress notes..."></textarea>
         <div class="invalid-feedback">Add a short note.</div>
       </div>
-      <div class="notice notice-info small py-2">
+      <!-- <div class="notice notice-info small py-2">
         <i class="bi bi-info-circle" aria-hidden="true"></i> Strictly qualitative feedback. No star or numerical ratings are collected.
-      </div>
+      </div> -->
     </form>
     <template #footer>
       <button type="button" class="btn btn-neutral" @click="emit('close')">Cancel</button>

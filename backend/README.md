@@ -4,6 +4,9 @@ The API for the IITM BS Student Mentoring and Career Support Platform (Team Neur
 
 **Status:** All of Sprint 1 (S1-0 to S1-13) and Sprint 2 (S2-1 to S2-12) are built: sessions, feedback and meeting logs, ending a mentorship, scheduled jobs with Celery, admin conflicts, extra capacity, chat, admin analytics and compliance reports. The frontend isn't connected to the Sprint 2 endpoints yet.
 
+See the [application class and ER diagrams](docs/application-diagrams.md) for the domain entities,
+database relationships, and mentorship request/response schemas.
+
 ## API at a glance
 
 All endpoints live under `/api`. Open `/api/docs` for the full, interactive list.
@@ -21,6 +24,7 @@ All endpoints live under `/api`. Open `/api/docs` for the full, interactive list
 | Notifications | `GET /notifications`, `POST /notifications/read` |
 | Matching | `GET /mentors` (with `tags` and `q` filters), `GET /mentors/{id}`, `POST` and `GET /mentorship-requests`, then `/withdraw`, `/accept` or `/decline` on one request |
 | Admin | `GET /admin/users?role=MENTOR` (or `MENTEE`, with `status`, `q`, `industry`, `level`), `GET /admin/users/{id}`, then `/approve`, `/reject`, `/restrict` or `/lift-restriction` on one account; `GET /admin/overview` and `GET /admin/analytics`; `GET /admin/escalations`, then `/assign`, `/resolve` (conflicts) or `/reject`; `POST` and `GET /admin/reports`, then `GET /admin/reports/{id}/file` (CSV) |
+| AI | `POST /ai/chat-assistant`; mentee drafting/prep endpoints; mentor agenda/log/reply endpoints; admin brief, recommendation and insights endpoints |
 
 Logged-in requests send `Authorization: Bearer <access_token>`, using the token from login or sign-up. `POST /auth/logout` ends that one token. Changing the password returns a new token and ends every other session.
 
@@ -78,6 +82,27 @@ Run these from the `backend` folder.
    .venv\Scripts\python -m uvicorn app.main:app --reload
    ```
 
+   For AI features, set `AIPIPE_TOKEN` in `.env` to an AI Pipe token from
+   [aipipe.org/login](https://aipipe.org/login). The default API settings are:
+
+   ```env
+   AIPIPE_BASE_URL=https://aipipe.org/openai/v1
+   AIPIPE_MODEL=gpt-5.4-nano
+   AI_TIMEOUT_SECONDS=15
+   ```
+
+   Keep the real token only in the ignored `.env` file.
+
+   The AI service uses the documented AI Pipe OpenAI-compatible endpoint:
+
+   ```text
+   POST https://aipipe.org/openai/v1/chat/completions
+   Authorization: Bearer <AIPIPE_TOKEN>
+   ```
+
+   The request uses `gpt-5.4-nano` by default and the response is validated against a
+   Pydantic schema. Provider errors become `503 AI_SERVICE_UNAVAILABLE`.
+
 4. Open http://localhost:8000/api/docs for the interactive API docs, or http://localhost:8000/api/health for the health check.
 
 ### Scheduled jobs (optional)
@@ -106,11 +131,16 @@ The admin is only created while the database has no admin, so changing `ADMIN_PA
 | Task | Command |
 | --- | --- |
 | Add another admin account | `.venv\Scripts\python -m scripts.create_admin EMAIL "Full Name"` |
+| Create local demo accounts | `.venv\Scripts\python -m scripts.seed_demo_accounts` |
 | Run the tests | `.venv\Scripts\python -m pytest` |
 | Update `docs/openapi.yaml` after changing an endpoint | `.venv\Scripts\python -m scripts.export_openapi` |
 | Create a migration after changing models | `.venv\Scripts\alembic revision --autogenerate -m "describe the change"` |
 | Apply migrations without starting the API | `.venv\Scripts\alembic upgrade head` |
 | Preview migration SQL without a database | `.venv\Scripts\alembic upgrade head --sql` |
+
+The demo-account seeder is limited to a local development database, adds 15 mentors and 15 mentees
+without changing existing accounts, and writes their generated login password and showcase notes to
+the ignored repository-root `demo_accounts.txt` file.
 
 A test fails if `docs/openapi.yaml` no longer matches the API, so the documented YAML can't drift from the code.
 

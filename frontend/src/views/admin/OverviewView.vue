@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { aiApi } from '@/api/ai'
 import PieChart from '@/components/PieChart.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import WeekChart from '@/components/WeekChart.vue'
@@ -13,6 +14,8 @@ const store = usePlatformStore()
 
 // Counts and charts come from the backend's /admin/overview and /admin/analytics.
 const overview = computed(() => store.db.overview ?? {})
+const completedCount = computed(() => overview.value.mentorships_completed ?? 0)
+const failedCount = computed(() => overview.value.mentorships_failed ?? 0)
 const analytics = computed(() => store.db.analytics)
 const pendingCount = computed(() => overview.value.under_review ?? 0)
 const stalled = computed(() => store.openEscalations('STALLED'))
@@ -27,6 +30,8 @@ const stats = computed(() => {
     { label: 'Total mentors', value: overview.value.mentors ?? 0, icon: 'bi-person-badge', to: '/admin/mentors' },
     { label: 'Total mentees', value: overview.value.mentees ?? 0, icon: 'bi-mortarboard', to: '/admin/mentees' },
     { label: 'Verified users', value: overview.value.verified_users ?? 0, icon: 'bi-patch-check', to: '/admin/mentees' },
+    // { label: 'Mentorships not completed', value: overview.value.mentorships_failed ?? 0, icon: 'bi-patch-check', to: '/admin/mentees' },
+    // { label: 'Mentorships completed', value: overview.value.mentorships_completed ?? 0, icon: 'bi-patch-check', to: '/admin/mentees' },
     { label: 'Unverified users', value: pendingCount.value, icon: 'bi-hourglass-split', to: '/admin/mentees?tab=new', alert: pendingCount.value > 0 },
     { label: 'Escalations', value: open, icon: 'bi-exclamation-triangle', to: '/admin/escalations', alert: open > 0 },
   ]
@@ -84,6 +89,22 @@ const verificationTables = computed(() => [
 
 const detailsFor = ref(null)
 const escalationFor = ref(null)
+const insights = ref(JSON.parse(sessionStorage.getItem('admin_insights') || 'null'))
+const insightsBusy = ref(false)
+
+async function loadInsights() {
+  insightsBusy.value = true
+  try {
+    const data = await aiApi.adminInsights()
+    insights.value = data
+    sessionStorage.setItem('admin_insights', JSON.stringify(data))
+  } catch (error) {
+    store.toast(error.message, 'warning')
+  } finally {
+    insightsBusy.value = false
+  }
+}
+
 </script>
 
 <template>
@@ -94,7 +115,8 @@ const escalationFor = ref(null)
         <h1 class="h3 text-white mb-1">Welcome, Admin</h1>
         <p class="mb-2">Here's how the IITM BS mentoring programme is doing</p>
         <div class="d-flex flex-wrap gap-2">
-          <span class="hero-chip">{{ pendingCount }} {{ pendingCount === 1 ? 'account' : 'accounts' }} to review</span>
+          <span class="hero-chip">{{ completedCount }} {{ completedCount === 1 ? 'Mentorship' : 'Mentorships' }} completed</span>
+          <span class="hero-chip">{{ failedCount }} {{ failedCount === 1 ? 'Mentorship' : 'Mentorships' }} failed</span>
           <span class="hero-chip">{{ stalled.length }} stalled {{ stalled.length === 1 ? 'request' : 'requests' }}</span>
           <span class="hero-chip">{{ conflicts.length }} {{ conflicts.length === 1 ? 'conflict' : 'conflicts' }}</span>
         </div>
@@ -120,6 +142,33 @@ const escalationFor = ref(null)
       </section>
       <section class="panel panel-white admin-chart admin-pie">
         <PieChart caption="Mentee status" :slices="menteeSlices" unit="mentees" />
+      </section>
+
+      <section class="panel panel-white admin-insights">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <h2 class="section-title mb-0">AI programme insights</h2>
+          <button type="button" class="btn btn-sm btn-soft-info" :disabled="insightsBusy" @click="loadInsights">
+            <span v-if="insightsBusy" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <i v-else class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            Refresh
+          </button>
+        </div>
+        <div v-if="insightsBusy && !insights" class="text-secondary small">Building the latest programme digest...</div>
+        <div v-else-if="insights" class="row g-3">
+          <div class="col-md-4">
+            <div class="fw-semibold small text-secondary">Highlights</div>
+            <ul class="small mb-0"><li v-for="item in insights.highlights" :key="item">{{ item }}</li></ul>
+          </div>
+          <div class="col-md-4">
+            <div class="fw-semibold small text-secondary">Top topics</div>
+            <ul class="small mb-0"><li v-for="item in insights.top_topics" :key="item">{{ item }}</li></ul>
+          </div>
+          <div class="col-md-4">
+            <div class="fw-semibold small text-secondary">Risk flags</div>
+            <ul class="small mb-0"><li v-for="item in insights.risk_flags" :key="item">{{ item }}</li></ul>
+          </div>
+        </div>
+        <p v-else class="text-secondary small mb-0">No insight digest is available yet. Refresh to see the latest insights.</p>
       </section>
 
       <section class="table-card">
@@ -197,26 +246,34 @@ const escalationFor = ref(null)
 </template>
 
 <style scoped>
-.admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-.admin-chart { position: relative; min-width: 0; padding: 0.6rem 0.9rem; }
-
-/* Tablets: charts on top, then an even two-column grid. */
-@media (min-width: 768px) {
-  .admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-bar { grid-column: 1 / -1; }
+.admin-grid {
+  display: grid;
+  /* Default mobile view: single column */
+  grid-template-columns: 1fr;
+  gap: 20px;
 }
 
-/* Desktop: 12 columns. Large charts on top and three equal tables below, filling the window. */
+/* Common card adjustments for zoom/overflow resilience */
+.admin-chart, .admin-insights, .table-card {
+  min-height: 200px;
+  overflow: auto; /* Allows internal scrolling if zoomed in tight */
+}
+
+/* Desktop Layout (3-row structure) */
 @media (min-width: 992px) {
-  .admin-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .admin-bar { grid-column: span 8; }
-  .admin-pie { grid-column: span 4; }
-  .table-card { grid-column: span 4; }
-}
-@media (min-width: 768px) and (min-height: 620px) {
-  .admin-grid { grid-template-rows: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 992px) and (min-height: 620px) {
-  .admin-grid { grid-template-rows: minmax(0, 11fr) minmax(0, 9fr); }
+  .admin-grid {
+    /* 3 equal columns to facilitate the 2:1 and 1:1:1 distributions */
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Row 1: Chat/Charts */
+  .admin-bar { grid-column: span 2; }
+  .admin-pie { grid-column: span 1; }
+
+  /* Row 2: Insights (Full width) */
+  .admin-insights { grid-column: span 3; }
+
+  /* Row 3: Escalation, Mentee, Mentor */
+  .table-card { grid-column: span 1; }
 }
 </style>

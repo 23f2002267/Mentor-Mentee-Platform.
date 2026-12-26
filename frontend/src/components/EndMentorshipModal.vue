@@ -31,6 +31,7 @@ function submit() {
       <div class="mb-3">
         <label class="form-label" for="end-feedback">Exit feedback (required)</label>
         <textarea
+          maxlength="200"
           id="end-feedback"
           v-model="feedback"
           rows="4"

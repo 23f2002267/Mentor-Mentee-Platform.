@@ -37,7 +37,8 @@ function submit() {
       </div>
       <div>
         <label class="form-label" for="reason-feedback">Feedback (required)</label>
-        <textarea
+        <textarea 
+          maxlength="100"
           id="reason-feedback"
           v-model="feedback"
           rows="4"

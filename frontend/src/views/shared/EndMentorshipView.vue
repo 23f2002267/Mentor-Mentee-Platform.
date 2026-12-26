@@ -84,7 +84,7 @@ function respond(action) {
           Mentor's note: "{{ request.exit_feedback }}"
         </p>
         <label class="form-label" for="exit-feedback">Your exit feedback (required)</label>
-        <textarea id="exit-feedback" v-model="feedback" rows="2" class="form-control" :class="{ 'is-invalid': attempted && !feedback.trim() }"></textarea>
+        <textarea maxlength="200" id="exit-feedback" v-model="feedback" rows="4" class="form-control" :class="{ 'is-invalid': attempted && !feedback.trim() }"></textarea>
         <div class="invalid-feedback">Share your feedback before you respond.</div>
         <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
           <button type="button" class="btn btn-outline-primary" :disabled="busy" @click="respond('dispute')">Dispute</button>
@@ -112,7 +112,7 @@ function respond(action) {
         If not confirmed by mentor within 5 days, request auto-escalates to Admin intervention.
       </div>
       <label class="form-label" for="exit-feedback">Your exit feedback (required)</label>
-      <textarea id="exit-feedback" v-model="feedback" rows="2" class="form-control" :class="{ 'is-invalid': attempted && !feedback.trim() }"></textarea>
+      <textarea maxlength="200"id="exit-feedback" v-model="feedback" rows="4" class="form-control" :class="{ 'is-invalid': attempted && !feedback.trim() }"></textarea>
       <div class="invalid-feedback">Share your feedback before you respond.</div>
       <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
         <button type="button" class="btn btn-outline-primary" :disabled="busy" @click="respond('dispute')">Dispute</button>
